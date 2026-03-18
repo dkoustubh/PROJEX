@@ -1,0 +1,380 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id              String         @id @default(cuid())
+  name            String?
+  email           String?        @unique
+  employeeId      String?        @unique
+  emailVerified   DateTime?
+  image           String?
+  password        String?
+  role            String         @default("USER")
+  department      String?
+  approvalStatus  String         @default("PENDING")
+  status          String         @default("OFFLINE")
+  lastSeen        DateTime       @default(now())
+  lastActivity    DateTime       @default(now())
+  dateOfBirth     DateTime?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  ipAddress       String?
+  macAddress      String?
+  accounts        Account[]
+  ownedGroups     ChatGroup[]    @relation("GroupOwner")
+  sentMessages    ChatMessage[]  @relation("SentMessages")
+  comments        Comment[]
+  dailyTrackers   DailyTracker[]
+  grievances      Grievance[]
+  issues          Issue[]
+  ownedMicroTeams MicroTeam[]    @relation("MicroTeamOwner")
+  notifications   Notification[]
+  ownedProjects   Project[]
+  pullRequests    PullRequest[]
+  repositories    Repository[]
+  sessions        Session[]
+  ledTasks        Task[]         @relation("TaskLead")
+  authoredTasks   Task[]         @relation("TaskAuthor")
+  taskComments    TaskComment[]
+  taskLogs        TaskLog[]
+  devices         UserDevice[]
+  groups          ChatGroup[]    @relation("GroupMembers")
+  mentionedIn     ChatMessage[]  @relation("MessageMentions")
+  microTeams      MicroTeam[]    @relation("MicroTeamMembers")
+  assignedTasks   Task[]         @relation("TaskAssignees")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Repository {
+  id           String        @id @default(cuid())
+  name         String
+  description  String?
+  isPrivate    Boolean       @default(false)
+  ownerId      String
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  issues       Issue[]
+  pullRequests PullRequest[]
+  owner        User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([ownerId, name])
+}
+
+model Issue {
+  id           String     @id @default(cuid())
+  title        String
+  description  String?
+  status       String     @default("OPEN")
+  authorId     String
+  repositoryId String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  comments     Comment[]
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  author       User       @relation(fields: [authorId], references: [id])
+}
+
+model PullRequest {
+  id           String     @id @default(cuid())
+  title        String
+  description  String?
+  status       String     @default("OPEN")
+  sourceBranch String
+  targetBranch String
+  authorId     String
+  repositoryId String
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  repository   Repository @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  author       User       @relation(fields: [authorId], references: [id])
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  authorId  String
+  issueId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  issue     Issue    @relation(fields: [issueId], references: [id], onDelete: Cascade)
+  author    User     @relation(fields: [authorId], references: [id])
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  department  String?
+  owner       User     @relation(fields: [ownerId], references: [id])
+  tasks       Task[]
+}
+
+model Task {
+  id              String          @id @default(cuid())
+  title           String
+  description     String?
+  status          String          @default("Projects")
+  tags            String?
+  deadline        DateTime?
+  overdueNotified Boolean         @default(false)
+  projectId       String
+  authorId        String
+  leadId          String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  department      String?
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lead            User?           @relation("TaskLead", fields: [leadId], references: [id])
+  author          User            @relation("TaskAuthor", fields: [authorId], references: [id])
+  comments        TaskComment[]
+  logs            TaskLog[]
+  milestones      TaskMilestone[]
+  assignees       User[]          @relation("TaskAssignees")
+}
+
+model TaskMilestone {
+  id        String   @id @default(cuid())
+  label     String
+  completed Boolean  @default(false)
+  taskId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model TaskLog {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  content   String
+  authorId  String
+  taskId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  author    User     @relation(fields: [authorId], references: [id])
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+}
+
+model DailyTracker {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  projectCode String
+  hours       Float
+  summary     String
+  workStatus  String   @default("COMPLETED")
+  userId      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  blockage    String?
+  version     Int      @default(1)
+  filePath    String?
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model MicroTeam {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  department  String
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  owner       User     @relation("MicroTeamOwner", fields: [ownerId], references: [id])
+  members     User[]   @relation("MicroTeamMembers")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  userId    String
+  createdAt DateTime @default(now())
+  link      String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Channel {
+  id          String        @id @default(cuid())
+  name        String        @unique
+  description String?
+  department  String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  messages    ChatMessage[]
+}
+
+model ChatMessage {
+  id          String                  @id @default(cuid())
+  content     String
+  channelId   String?
+  senderId    String
+  receiverId  String?
+  isEdited    Boolean                 @default(false)
+  isDeleted   Boolean                 @default(false)
+  deliveredAt DateTime?
+  readAt      DateTime?
+  createdAt   DateTime                @default(now())
+  groupId     String?
+  group       ChatGroup?              @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  channel     Channel?                @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  sender      User                    @relation("SentMessages", fields: [senderId], references: [id])
+  attachments ChatMessageAttachment[]
+  mentions    User[]                  @relation("MessageMentions")
+}
+
+model ChatGroup {
+  id         String        @id @default(cuid())
+  name       String
+  image      String?
+  department String?
+  ownerId    String
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  owner      User          @relation("GroupOwner", fields: [ownerId], references: [id])
+  messages   ChatMessage[]
+  members    User[]        @relation("GroupMembers")
+}
+
+model ChatMessageAttachment {
+  id        String      @id @default(cuid())
+  name      String
+  url       String
+  type      String
+  size      Int
+  messageId String
+  createdAt DateTime    @default(now())
+  message   ChatMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+}
+
+model TrackerProject {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  name        String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model UserDevice {
+  id        String   @id @default(cuid())
+  userId    String
+  ip        String?
+  device    String?
+  browser   String?
+  os        String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model PasswordResetOtp {
+  id         String   @id @default(cuid())
+  employeeId String
+  otp        String
+  expiresAt  DateTime
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+model CallSignal {
+  id        String   @id @default(cuid())
+  fromId    String
+  toId      String
+  type      String
+  data      String
+  createdAt DateTime @default(now())
+}
+
+model Grievance {
+  id         String    @id @default(cuid())
+  userId     String
+  query      String
+  imageUrl   String?
+  status     String    @default("OPEN")
+  adminReply String?
+  readAt     DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  user       User      @relation(fields: [userId], references: [id])
+}
+
+model DepartmentSetting {
+  id              String    @id @default(cuid())
+  department      String    @unique
+  reminderEnabled Boolean   @default(false)
+  reminderTime    String    @default("17:00")
+  lastCronSuccess DateTime?
+  updatedAt       DateTime @updatedAt
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  date        DateTime @unique
+  title       String
+  description String?
+  type        String   @default("PUBLIC")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String
+  action     String
+  details    String?
+  entityType String?
+  entityId   String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}

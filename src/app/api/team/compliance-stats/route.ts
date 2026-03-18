@@ -1,0 +1,67 @@
+import { NextResponse } from "next/server";
+import prisma from "@/lib/prisma";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/app/api/auth/[...nextauth]/route";
+
+export async function GET(req: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id || (session.user.role !== "ADMIN" && session.user.role !== "HOD")) {
+      return new NextResponse("Unauthorized", { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const month = parseInt(searchParams.get("month") || String(new Date().getMonth()));
+    const year = parseInt(searchParams.get("year") || String(new Date().getFullYear()));
+    let department = searchParams.get("dept") || session.user.department;
+
+    if (!department) return new NextResponse("Department focus required", { status: 400 });
+
+    // 1. Get all users in department
+    const users = await prisma.user.findMany({
+      where: { 
+        department,
+        approvalStatus: "APPROVED"
+      },
+      select: {
+        id: true,
+        name: true,
+        employeeId: true,
+      }
+    });
+
+    // 2. Define month boundaries
+    const startDate = new Date(year, month, 1);
+    const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
+
+    // 3. Count working days (excluding Sundays for now as a simple heuristic)
+    let workingDays = 0;
+    const tempDate = new Date(startDate);
+    while (tempDate <= endDate) {
+      if (tempDate.getDay() !== 0) workingDays++;
+      tempDate.setDate(tempDate.getDate() + 1);
+    }
+
+    // 4. Get tracker counts for each user
+    const stats = await Promise.all(users.map(async (u) => {
+      const filledCount = await prisma.dailyTracker.count({
+        where: {
+          userId: u.id,
+          date: { gte: startDate, lte: endDate },
+          workStatus: { not: "ABSENT" }
+        }
+      });
+      return {
+        ...u,
+        filled: filledCount,
+        total: workingDays,
+        percentage: Math.round((filledCount / workingDays) * 100)
+      };
+    }));
+
+    return NextResponse.json(stats);
+  } catch (error) {
+    console.error("[COMPLIANCE_STATS_GET]", error);
+    return new NextResponse("Internal Error", { status: 500 });
+  }
+}

@@ -1,0 +1,207 @@
+"use client";
+
+import { useSession, signOut } from "next-auth/react";
+import { useEffect, useState, useRef } from "react";
+import { redirect } from "next/navigation";
+import { LogOut, Monitor, Settings, Zap, BarChart, Crown, Users } from "lucide-react";
+import Avatar from "./Avatar";
+
+const DEPT_ICONS: Record<string, any> = {
+  "IT": Monitor,
+  "R&D": Monitor,
+  "Mechanical Design": Settings,
+  "Electrical Design": Zap,
+  "HR Admin": Users,
+  "Purchase": BarChart,
+  "Sales": BarChart,
+  "Controls": Zap,
+  "Mechanical Workshop": Settings,
+  "Electrical Workshop": Zap,
+  "Walter": Monitor,
+  "Installation & Commissioning": Zap,
+  "Finance": BarChart
+};
+
+export function UserProfileHeader() {
+  const { data: session, status } = useSession();
+  const [isOpen, setIsOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  // Heartbeat to keep status ONLINE and track activity
+  useEffect(() => {
+    if (status !== "authenticated") return;
+
+    let lastActive = Date.now();
+    const updateActivity = () => { lastActive = Date.now(); };
+
+    window.addEventListener("mousemove", updateActivity);
+    window.addEventListener("keydown", updateActivity);
+    window.addEventListener("click", updateActivity);
+
+    const heartbeat = async () => {
+      const isIdle = (Date.now() - lastActive) > 10 * 60 * 1000; // 10 mins idle
+      try {
+        await fetch("/api/user/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ 
+            status: isIdle ? "IDLE" : "ONLINE",
+            isActivity: (Date.now() - lastActive) < 60000 // Was active in last min
+          })
+        });
+      } catch (e) { console.error("Heartbeat failed", e); }
+    };
+
+    heartbeat();
+    const interval = setInterval(heartbeat, 60000); // 1 min heartbeat
+    
+    return () => {
+      window.removeEventListener("mousemove", updateActivity);
+      window.removeEventListener("keydown", updateActivity);
+      window.removeEventListener("click", updateActivity);
+      clearInterval(interval);
+    };
+  }, [status]);
+
+  if (status === "loading") {
+    return <div className="avatar-wrapper"><div className="avatar">...</div></div>;
+  }
+
+  if (status === "unauthenticated") {
+    return <div onClick={() => redirect("/login")} className="btn">Sign In</div>;
+  }
+
+  const isAdmin = session?.user?.role === "ADMIN";
+  const isHOD = session?.user?.role === "HOD";
+  const dept = session?.user?.department || "";
+  const DeptIcon = DEPT_ICONS[dept];
+
+  const displayName = isAdmin ? "ADMIN" : (session?.user?.name || "User");
+  const displayEmail = session?.user?.email || "user@proact.com";
+
+  return (
+    <div ref={dropdownRef} style={{ position: 'relative' }}>
+      <div 
+        className="avatar-link" 
+        onClick={() => setIsOpen(!isOpen)} 
+        title={isHOD ? "Department Head – Full Team Management Access" : "View Profile Actions"}
+        style={{ 
+          cursor: 'pointer',
+          background: '#FFFFFF', 
+          color: '#18191C', 
+          borderRadius: '50px', 
+          padding: '6px 20px 6px 6px',
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: 12,
+          boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
+          transition: 'background 0.2s',
+          minWidth: 160,
+          border: isHOD ? '1.5px solid #FDCB6E' : '1.5px solid transparent'
+        }}
+        onMouseEnter={e => e.currentTarget.style.background = '#F8F9FA'}
+        onMouseLeave={e => e.currentTarget.style.background = '#FFFFFF'}
+      >
+        <div style={{ position: 'relative' }}>
+          <Avatar 
+            name={displayName} 
+            size={34} 
+            showStatus 
+            status="ONLINE" 
+          />
+          {isHOD && (
+            <div style={{ position: 'absolute', top: -8, right: -8, background: '#FDCB6E', borderRadius: '50%', width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px solid white', boxShadow: '0 2px 4px rgba(0,0,0,0.1)' }}>
+              <Crown size={10} color="white" />
+            </div>
+          )}
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span style={{ fontSize: 13, fontWeight: 700, letterSpacing: '-0.2px', lineHeight: 1.2 }}>
+                {displayName}
+            </span>
+            {isHOD && DeptIcon && (
+                <DeptIcon size={12} color="#64748b" />
+            )}
+          </div>
+          {isHOD && (
+            <span style={{ fontSize: 10, fontWeight: 800, color: '#f59e0b', textTransform: 'uppercase', letterSpacing: '0.2px' }}>
+                HOD
+            </span>
+          )}
+        </div>
+      </div>
+
+      {isOpen && (
+        <div 
+          style={{
+            position: 'absolute',
+            top: 'calc(100% + 12px)',
+            right: 0,
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+            borderRadius: '16px',
+            padding: '8px',
+            width: 220,
+            boxShadow: '0 12px 30px rgba(0,0,0,0.15)',
+            zIndex: 2000,
+            animation: 'slideDownProfile 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+          }}
+        >
+          <div style={{ padding: '12px 12px', borderBottom: '1px solid var(--border)', marginBottom: '8px' }}>
+            <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--foreground)' }}>
+              {displayName}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
+              {displayEmail}
+            </div>
+          </div>
+          <button 
+            onClick={() => {
+              const channel = new BroadcastChannel("projex_auth_channel");
+              channel.postMessage({ type: "SIGN_OUT" });
+              signOut({ callbackUrl: "/login" });
+            }}
+            style={{
+              width: '100%',
+              padding: '10px 12px',
+              border: 'none',
+              background: '#fef2f2',
+              color: '#dc2626',
+              borderRadius: '10px',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 10,
+              transition: 'all 0.2s'
+            }}
+            onMouseEnter={e => e.currentTarget.style.background = '#fee2e2'}
+            onMouseLeave={e => e.currentTarget.style.background = '#fef2f2'}
+          >
+            <LogOut size={16} /> Logout out of App
+          </button>
+        </div>
+      )}
+
+      <style jsx>{`
+        @keyframes slideDownProfile {
+          from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+      `}</style>
+    </div>
+  );
+}
