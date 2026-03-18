@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJEX Enterprise Suite - Architecture & Structure</title>
+    <!-- Use Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Mermaid.js for diagrams -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f111a;
+            --surface-color: #1e2230;
+            --border-color: #2d3348;
+            --text-main: #eef2f6;
+            --text-muted: #858d9d;
+            --primary: #5c7eff;
+            --primary-hover: #4a68dd;
+            --accent-green: #53dfa2;
+            --accent-orange: #ffbc70;
+            --accent-purple: #ba9eff;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        header {
+            background-color: var(--surface-color);
+            padding: 40px 60px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            background: linear-gradient(90deg, #5c7eff, #ba9eff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        header p {
+            margin: 5px 0 0 0;
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+
+        /* Tabs System */
+        .tabs-container {
+            max-width: 1400px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .tabs-nav {
+            display: flex;
+            gap: 10px;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 30px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 12px 24px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 8px 8px 0 0;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+            border-bottom: 3px solid var(--primary);
+            background: rgba(92, 126, 255, 0.1);
+        }
+
+        .tab-pane {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-pane.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards and Sections */
+        .card {
+            background-color: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 24px;
+        }
+
+        h2 {
+            font-size: 20px;
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .badge {
+            font-size: 10px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: rgba(92, 126, 255, 0.2);
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        /* File Structure Tree */
+        .tree-node {
+            margin: 8px 0;
+            padding-left: 20px;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .tree-folder {
+            font-weight: 700;
+            color: var(--accent-orange);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .tree-file {
+            font-weight: 500;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tree-desc {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-left: 10px;
+            font-weight: 400;
+        }
+
+        /* Tables */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            font-size: 12px;
+            background: rgba(0,0,0,0.2);
+        }
+
+        tr:hover td {
+            background: rgba(255,255,255,0.02);
+        }
+
+        pre {
+            background: #000;
+            padding: 16px;
+            border-radius: 8px;
+            color: var(--accent-green);
+            overflow-x: auto;
+        }
+
+        /* Secret blocks */
+        .secret-block {
+            background: rgba(255, 91, 91, 0.1);
+            border: 1px solid rgba(255, 91, 91, 0.2);
+            padding: 16px;
+            border-radius: 8px;
+            font-family: monospace;
+            color: #ff8a8a;
+            margin-bottom: 10px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1>PROJEX Architecture & Topography</h1>
+            <p>Comprehensive system mapping, file tracking, and ER dependencies.</p>
+        </div>
+        <div>
+            <div style="text-align: right; color: var(--text-muted); font-size: 12px;">Last Compiled: Live System</div>
+            <div style="text-align: right; color: var(--accent-green); font-weight: bold;">System Healthy</div>
+        </div>
+    </header>
+
+    <div class="tabs-container">
+        <div class="tabs-nav">
+            <button class="tab-btn active" onclick="openTab('tab-file-structure')">1. File Directory & Subfolders</button>
+            <button class="tab-btn" onclick="openTab('tab-tech-stack')">2. Technology Matrix</button>
+            <button class="tab-btn" onclick="openTab('tab-web-flow')">3. Operational Web Flow</button>
+            <button class="tab-btn" onclick="openTab('tab-er-diagram')">4. Database ER Diagram</button>
+            <button class="tab-btn" onclick="openTab('tab-credentials')">5. Keys & Service Credentials</button>
+        </div>
+
+        <!-- 1. FILE STRUCTURE -->
+        <div id="tab-file-structure" class="tab-pane active">
+            <div class="card">
+                <h2>System Topography <span class="badge">Directory</span></h2>
+                <p style="color: var(--text-muted); margin-bottom: 30px;">This mapping highlights what each functional block accomplishes and how it impacts PROJEX as a localized suite.</p>
+
+                <div class="tree-folder">📁 .next / node_modules</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Output caches for the Next.js compiler and installed NPM dependencies.</div>
+                    <div class="tree-desc"><b>Impact:</b> Entirely managed by Next.js. `cache/`, `server/`, and `static/` contain the compiled production-ready React chunks. Modifying them forcefully breaks the frontend runtime.</div>
+                </div>
+
+                <div class="tree-folder">📁 prisma</div>
+                <div class="tree-node">
+                    <div class="tree-file">📄 schema.prisma <span class="tree-desc">The Source of Truth for the SQLite/Postgres architecture.</span></div>
+                    <div class="tree-file">📄 dev.db / dev.db-shm / dev.db-wal <span class="tree-desc">The physical Local database files (Write-Ahead Logging objects enabled for concurrent DB locks).</span></div>
+                    <div class="tree-file">📁 migrations <span class="tree-desc">Historical SQL scripts capturing every change made to the DB schema (e.g. `20260311042812_init`).</span></div>
+                </div>
+
+                <div class="tree-folder">📁 public</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Static HTTP asset serving.</div>
+                    <div class="tree-file">📄 projexxx-vertical.jpeg / .png <span class="tree-desc">Static company branding. Passed to components visually.</span></div>
+                    <div class="tree-file">📄 audiocall.wav / notification.wav <span class="tree-desc">Audio binaries invoked by Socket.io signals when a broadcast or call is received.</span></div>
+                </div>
+
+                <div class="tree-folder">📁 scripts</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Background daemons, detached processes, and seeder logic executed outside Next.js.</div>
+                    <div class="tree-file">📄 signaling-server.js <span class="tree-desc">Native Node.js Socket.io server running on Port 3001 enabling peer-to-peer Chat, Calls, and Broadcasts.</span></div>
+                    <div class="tree-file">📄 reminder-service.js <span class="tree-desc">Headless Cron-worker looping continuously to verify `DepartmentSettings` and dispatch email/notification alerts.</span></div>
+                    <div class="tree-file">📄 cron-archiver.js <span class="tree-desc">Nightly worker shifting uncompleted "Work-In-Progress" JSONs safely to the final NAS destination.</span></div>
+                </div>
+
+                <div class="tree-folder">📁 storage / shared_docs / Tracker Master Data</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Volume mounting targets or local fallback directories.</div>
+                    <div class="tree-file">📁 repositories / projex-core <span class="tree-desc">Bare Git Repositories initializing Git-Server services allowing users to push/pull physical code into the local NAS.</span></div>
+                    <div class="tree-file">📁 IT / E1002_Koustubh... <span class="tree-desc">Fallback dummy sub-trees mapped only when `process.env.NAS_PATH` fails to reach `/Volumes/Tracker Master Report`.</span></div>
+                </div>
+
+                <div class="tree-folder">📁 src/app/(app)</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Authenticated frontend React routes governed by `next-auth` layouts.</div>
+                    <div class="tree-file">📁 admin <span class="tree-desc">Houses Diagnostics, NAS settings, Notice broadcast dispatchers, and Heatmap trackers. Protected by Admin-Only RBAC logic.</span></div>
+                    <div class="tree-file">📁 archive <span class="tree-desc">Provides the dual-pane NAS Grid Explorer. Sends dynamically joined queries back to `api/archive/list`.</span></div>
+                    <div class="tree-file">📄 layout.tsx <span class="tree-desc">Global Shell. Renders the main sidebar, Hamburger Menu, Audio Call interceptors, and Global real-time toast systems.</span></div>
+                </div>
+
+                <div class="tree-folder">📁 src/app/api</div>
+                <div class="tree-node">
+                    <div class="tree-desc"><b>General Use:</b> Serverless Next.js API controllers validating Tokens, querying Prisma, and pinging Redis.</div>
+                    <div class="tree-file">📁 archive/list & view <span class="tree-desc">Interrogates native MAC filesystems `fs.statSync` targeting `/Volumes/Tracker Master Report` to stream native OS binaries.</span></div>
+                    <div class="tree-file">📁 chat/files & upload <span class="tree-desc">Handles multipart data injections from group chats wrapping it directly to the fallback NAS directories.</span></div>
+                    <div class="tree-file">📁 admin/diagnostics/route.ts <span class="tree-desc">Ping-controller running execution commands (`exec ping`) ensuring physical mount checks. Operates the `Reconnect NAS` backend target.</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. TECH STACK -->
+        <div id="tab-tech-stack" class="tab-pane">
+            <div class="card">
+                <h2>Technology Architecture Justification</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Technology / Dependency</th>
+                            <th>General Industrial Use</th>
+                            <th>How It Impacts PROJEX Locally</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td style="color: var(--primary); font-weight: 600;">Next.js 14+ (App Router)</td>
+                            <td>Full-stack React wrapping React Server Components (RSC) and backend edge caching.</td>
+                            <td>Forms the entire frontend architecture and API backend. Allows ultra-fast loading for Dashboards and seamless integration with NextAuth sessions avoiding heavy SPAs.</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--accent-green); font-weight: 600;">Prisma ORM</td>
+                            <td>Type-safe database abstraction converting Javascript queries into complex SQL.</td>
+                            <td>Governs the SQLite/PostgreSQL schema. Used across `/api` to generate daily tracking matrices, ensure referential integrity for Departmental Settings, and fetch real-time User Status values.</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--accent-orange); font-weight: 600;">BullMQ / Redis</td>
+                            <td>High-scale Redis-backed message queueing and worker isolation.</td>
+                            <td>Used strategically in the NAS Archiver worker (`nas-worker.ts`). Allows PROJEX to quietly compress and copy massive HTML/Excel files directly to the NAS in the background scaling without slowing down the user's browser.</td>
+                        </tr>
+                        <tr>
+                            <td style="color: var(--accent-purple); font-weight: 600;">Socket.io</td>
+                            <td>Bidirectional, event-based Websocket connectivity.</td>
+                            <td>Empowers PROJEX Real-Time layer: Dispatches the global `Emergency Broadcast` banner natively, manages P2P WebRTC Webcams via internal IP calls, and routes the Team Chat.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600; color: #f59e0b;">JSPDF & XLSX</td>
+                            <td>Browser/Server-side blob formatting for static document creation.</td>
+                            <td>Powers the Daily Report compiler. At the end of a shift, these tools serialize User work entries from Prisma into beautiful Excel layouts and PDF summaries, wrapping them into the `NAS_PATH`.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600; color: #38bdf8;">Framer Motion</td>
+                            <td>Physics-based declarative JS animation library.</td>
+                            <td>Transforms Projex from standard B2B tool to Premium grade: controls the Slide-over hamburger drawer, modal snap-ins, heat-map transitions, and Archive drag interfaces.</td>
+                        </tr>
+                        <tr>
+                            <td style="font-weight: 600; color: #a3e635;">Simple-Git</td>
+                            <td>Lightweight javascript interface to Native Git Binaries.</td>
+                            <td>Permits PROJEX to generate its own bare-repositories (`storage/repositories`), turning the PROJEX system into a miniature local GitHub equivalent for site engineers linking directly to the NAS.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. WEB FLOW -->
+        <div id="tab-web-flow" class="tab-pane">
+            <div class="card">
+                <h2>Application Request Lifecycle</h2>
+                <div style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 8px;">
+                    <div class="mermaid">
+                        flowchart TD
+                            User[User via Browser/PWA] -->|HTTPS Requests| NextJS[Next.js Server :3000]
+                            User -->|WebSockets| SocketIO[Signal Server :3001]
+                            
+                            subPath[NextJS] --> NextAuth[Session Authentication]
+                            NextAuth -->|Valid| AppRouter[App Router ui/api]
+                            NextAuth -->|Invalid| Login[Login Redirect]
+
+                            AppRouter -->|DB Reads/Writes| Prisma[(Prisma SQLite/PG)]
+                            AppRouter -->|Local Caching| Redis[(Redis Server)]
+                            
+                            AppRouter -->|Archive Grid Request| FS[Native fs.statSync]
+                            FS -->|Mount Check| NASVolume[Physical NAS: /Volumes/Tracker Master Report]
+
+                            AppRouter -->|Queued Tasks| BullMQ[BullMQ Background Queue]
+                            BullMQ --> Worker[NAS Worker Daemon]
+                            Worker -->|Batch Shift| NASVolume
+
+                            Cron[Cron Daemon] -->|Triggers at 17:00| Prisma
+                            Cron -->|Detects Missing DB entry| NextJSAPI[Sends Push Alert logic]
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. ER DIAGRAM -->
+        <div id="tab-er-diagram" class="tab-pane">
+            <div class="card">
+                <h2>Database Entities & Relationship Schematics</h2>
+                <div style="background: rgba(255,255,255,0.02); padding: 30px; border-radius: 8px;">
+                    <div class="mermaid">
+                        erDiagram
+                            USER ||--o{ DAILY_TRACKER : submits
+                            USER ||--o{ NOTIFICATION : receives
+                            USER ||--o{ CHAT_MESSAGE : sends
+                            USER ||--o{ TASK : assigned_to
+
+                            DEPARTMENT_SETTING {
+                                string department PK
+                                boolean reminderEnabled
+                                string reminderTime
+                            }
+
+                            USER {
+                                string id PK
+                                string role
+                                string department
+                                string email
+                                string status
+                            }
+
+                            DAILY_TRACKER {
+                                string id PK
+                                datetime date
+                                string summary
+                                boolean completed
+                                string workHrs
+                            }
+
+                            AUDIT_LOG {
+                                string id PK
+                                string action
+                                string target
+                                datetime timestamp
+                            }
+
+                            PROJECT ||--o{ TASK : contains
+                            PROJECT {
+                                string id PK
+                                string department
+                                string status
+                            }
+
+                            TASK {
+                                string id PK
+                                string title
+                                string assigneeId FK
+                                string projectId FK
+                                string priority
+                                datetime deadline
+                            }
+
+                            NOTIFICATION {
+                                string id PK
+                                string message
+                                boolean read
+                                datetime createdAt
+                            }
+
+                            CHAT_MESSAGE {
+                                string id PK
+                                string content
+                                string channelId FK
+                                datetime sentAt
+                            }
+
+                            USER ||--o{ AUDIT_LOG : tracked
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. CREDENTIALS -->
+        <div id="tab-credentials" class="tab-pane">
+            <div class="card">
+                <h2>Platform Access & Cryptography</h2>
+                <p>Standardized access keys mapped during initial execution or stored in physical `.env` layers.</p>
+                
+                <div class="secret-block">
+                    [Master Admin Authorization]<br>
+                    Login: admin@projex.com<br>
+                    Auth Key: Ats12345*<br>
+                    Level: Global Route Clearance
+                </div>
+
+                <div class="secret-block" style="color: var(--accent-orange); border-color: rgba(248, 157, 51, 0.3); background: rgba(248, 157, 51, 0.1);">
+                    [Service & Worker Configurations]<br>
+                    Port 3000: User Primary GUI & APIS<br>
+                    Port 3001: WebRTC Socket Tunnel<br>
+                    Port 6379: Local Redis Ingestion Point<br>
+                </div>
+
+                <div class="secret-block" style="color: var(--accent-green); border-color: rgba(83, 223, 162, 0.3); background: rgba(83, 223, 162, 0.1);">
+                    [Encryption Parameters]<br>
+                    Method: NextAuth standard JWT wrapped via bcrypt hashes.<br>
+                    Security Key: [REDACTED — see .env file on server]<br>
+                </div>
+
+                <div class="secret-block" style="color: var(--primary); border-color: rgba(92, 126, 255, 0.3); background: rgba(92, 126, 255, 0.1);">
+                    [Test Users Registered in SQLite]<br>
+                    Ajinkya Deshmukh | IT HOD | e001@projex.local<br>
+                    Password: [REDACTED — contact Admin for credentials]<br>
+                </div>
+
+                <div class="secret-block" style="color: var(--text-muted); border-color: rgba(255, 255, 255, 0.2); background: rgba(0, 0, 0, 0.2);">
+                    [Production Storage Vectors]<br>
+                    NAS TARGET: [REDACTED — configured in .env]<br>
+                    NAS IP LINK: [REDACTED — internal network only]<br>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        function openTab(tabId) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
+            // Remove active style from all buttons
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            // Activate selected
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // Initialize Mermaid
+        mermaid.initialize({ 
+            startOnLoad: true, 
+            theme: 'dark',
+            fontFamily: 'Inter',
+            themeVariables: {
+                primaryColor: '#1e2230',
+                primaryTextColor: '#fff',
+                primaryBorderColor: '#5c7eff',
+                lineColor: '#858d9d',
+                secondaryColor: '#262b3d'
+            }
+        });
+    </script>
+</body>
+</html>
