@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Bell, BellOff, Loader2 } from "lucide-react";
+import { Bell, BellOff, Loader2, Send } from "lucide-react";
 
 export default function DepartmentReminderToggle() {
   const { data: session } = useSession();
@@ -10,6 +10,7 @@ export default function DepartmentReminderToggle() {
   const [reminderTime, setReminderTime] = useState("17:00");
   const [loading, setLoading] = useState(true);
   const [cronHealthy, setCronHealthy] = useState(false);
+  const [forcingPush, setForcingPush] = useState(false);
 
   const isHOD = session?.user?.role === "HOD" || session?.user?.role === "ADMIN";
 
@@ -58,6 +59,33 @@ export default function DepartmentReminderToggle() {
       console.error(e);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const forcePushNow = async () => {
+    setForcingPush(true);
+    try {
+      // 1. Send localized Database push
+      await fetch("/api/department/settings", { method: "POST", body: JSON.stringify({ forceTrigger: true }) });
+      
+      // 2. Dispatch cross-platform WhatsApp/Teams integrations bridge
+      await fetch("/api/integration/send", {
+         method: "POST",
+         headers: { "Content-Type": "application/json" },
+         body: JSON.stringify({ 
+             provider: "whatsapp", 
+             toUserId: "E562", // Hardcoded target mapping as instructed
+             message: "CRITICAL: Urgent Department Activity Reminder! Please log your tasks.", 
+             pushAlert: true 
+         })
+      });
+
+      alert("Cross-platform Push Alerts dispatched successfully via OpenClaw/WhatsApp and Local Webhooks.");
+    } catch (e) {
+      console.error(e);
+      alert("Failed to push alerts.");
+    } finally {
+      setForcingPush(false);
     }
   };
 
@@ -142,6 +170,22 @@ export default function DepartmentReminderToggle() {
           padding: "2px 0"
         }}
       />
+      <div style={{ width: 1, height: 16, background: "rgba(255,255,255,0.1)" }} />
+      <button
+        onClick={forcePushNow}
+        disabled={forcingPush}
+        title="Force Push Alert Now to WhatsApp & Web"
+        style={{
+          background: forcingPush ? "rgba(255,255,255,0.1)" : "#3B82F6",
+          border: "none", color: "white", borderRadius: "100px",
+          padding: "4px 10px", display: "flex", alignItems: "center", gap: 6,
+          fontSize: 10, fontWeight: 800, cursor: "pointer"
+        }}
+      >
+        {forcingPush ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />}
+        PUSH NOW
+      </button>
+
     </div>
   );
 }

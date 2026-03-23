@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Search, User, Folder, CheckCircle, X } from "lucide-react";
-import Link from "next/link";
+import { Search, User, Folder, CheckCircle, X, MessageCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 
 interface SearchResult {
@@ -11,6 +10,10 @@ interface SearchResult {
   title: string;
   subtitle: string;
   url: string;
+  status?: string;
+  statusColor?: string;
+  activityLabel?: string;
+  dmUrl?: string;
 }
 
 export default function GlobalSearch() {
@@ -92,15 +95,50 @@ export default function GlobalSearch() {
                   className="search-result-item"
                   onClick={() => handleResultClick(result.url)}
                 >
-                  <div className={`search-result-icon ${result.type}`}>
+                  {/* Icon / Avatar */}
+                  <div className={`search-result-icon ${result.type}`} style={{ position: 'relative' }}>
                     {result.type === 'project' && <Folder size={14} />}
                     {result.type === 'user' && <User size={14} />}
                     {result.type === 'task' && <CheckCircle size={14} />}
+                    {/* Status Dot for users */}
+                    {result.type === 'user' && result.statusColor && (
+                      <div style={{
+                        position: 'absolute', bottom: -1, right: -1,
+                        width: 10, height: 10, borderRadius: '50%',
+                        background: result.statusColor,
+                        border: '2px solid var(--surface)',
+                      }} />
+                    )}
                   </div>
+                  {/* Info */}
                   <div className="search-result-info">
                     <div className="search-result-title">{result.title}</div>
-                    <div className="search-result-subtitle">{result.subtitle}</div>
+                    <div className="search-result-subtitle">
+                      {result.subtitle}
+                      {result.type === 'user' && result.activityLabel && (
+                        <span style={{ marginLeft: 8, fontSize: 11, color: result.statusColor, fontWeight: 700 }}>
+                          • {result.activityLabel}
+                        </span>
+                      )}
+                    </div>
                   </div>
+                  {/* Action Buttons for users */}
+                  {result.type === 'user' && (
+                    <div style={{ display: 'flex', gap: 6, marginLeft: 8, flexShrink: 0 }}>
+                      <button
+                        onClick={(e) => { e.stopPropagation(); handleResultClick(result.dmUrl || result.url); }}
+                        title="Direct Message"
+                        style={{
+                          width: 32, height: 32, borderRadius: 10,
+                          border: 'none', background: '#eff6ff', color: '#3b82f6',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          cursor: 'pointer', transition: '0.2s'
+                        }}
+                      >
+                        <MessageCircle size={14} />
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
@@ -165,7 +203,7 @@ export default function GlobalSearch() {
           position: absolute;
           top: calc(100% + 12px);
           left: 0;
-          width: 550px;
+          width: 600px;
           background: var(--surface);
           border: 1px solid var(--border);
           border-radius: var(--radius-lg);
@@ -185,7 +223,7 @@ export default function GlobalSearch() {
           font-size: 14px;
         }
         .search-results-list {
-          max-height: 400px;
+          max-height: 450px;
           overflow-y: auto;
           padding: 8px;
         }
@@ -202,12 +240,13 @@ export default function GlobalSearch() {
           background: var(--muted-bg);
         }
         .search-result-icon {
-          width: 32px;
-          height: 32px;
-          border-radius: 8px;
+          width: 36px;
+          height: 36px;
+          border-radius: 10px;
           display: flex;
           align-items: center;
           justify-content: center;
+          flex-shrink: 0;
         }
         .search-result-icon.project { background: var(--primary-light); color: var(--primary); }
         .search-result-icon.user { background: var(--success-light); color: var(--success); }
@@ -219,7 +258,7 @@ export default function GlobalSearch() {
         }
         .search-result-title {
           font-size: 14px;
-          font-weight: 600;
+          font-weight: 700;
           color: var(--foreground);
           white-space: nowrap;
           overflow: hidden;

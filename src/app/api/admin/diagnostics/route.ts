@@ -101,12 +101,10 @@ export async function GET(req: Request) {
         const nasIp = "192.168.11.153";
         const nasMount = process.env.NAS_PATH || "/Volumes/Tracker Master Report";
         
-        return new Promise((resolve) => {
-            // Check 1: Network Ping
+        return new Promise<NextResponse>((resolve) => {
             exec(`ping -c 1 -W 1000 ${nasIp}`, (error: any) => {
                 const networkOnline = !error;
                 
-                // Check 2: Filesystem Mount (more reliable for actual usage)
                 let mounted = false;
                 try {
                     mounted = fs.existsSync(nasMount);
@@ -114,8 +112,7 @@ export async function GET(req: Request) {
                     mounted = false;
                 }
 
-                const status = (networkOnline && mounted) ? "ONLINE" : (networkOnline ? "OFFLINE" : "OFFLINE");
-                // If ping works but not mounted, it's effectively offline for the app
+                const status = (networkOnline && mounted) ? "ONLINE" : "OFFLINE";
                 resolve(NextResponse.json({ 
                     status, 
                     ip: nasIp, 

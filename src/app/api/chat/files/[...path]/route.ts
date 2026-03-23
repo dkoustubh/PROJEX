@@ -4,12 +4,12 @@ import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import fs from "fs/promises";
 import path from "path";
 
-export async function GET(req: Request, { params }: { params: { path: string[] } }) {
+export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
 
   try {
-    const filePathParts = params.path;
+    const { path: filePathParts } = await params;
     const baseDir = process.env.STORAGE_PATH || "/Volumes/Tracker Master Report";
     const fullPath = path.join(baseDir, ...filePathParts);
 

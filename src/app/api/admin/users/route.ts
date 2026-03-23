@@ -120,3 +120,74 @@ export async function PATCH(req: Request) {
     return new NextResponse("Internal Error", { status: 500 });
   }
 }
+
+// PUT: Update user credentials/details
+export async function PUT(req: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
+
+    const currentUser = await prisma.user.findUnique({ where: { email: session.user.email! } });
+    if (!currentUser || (currentUser.role !== "ADMIN" && currentUser.role !== "HOD")) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+
+    const { userId, name, employeeId, role, department } = await req.json();
+
+    if (!userId) return new NextResponse("userId is required", { status: 400 });
+
+    const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+    if (!targetUser) return new NextResponse("Target user not found", { status: 404 });
+
+    // HOD validation
+    if (currentUser.role === "HOD" && targetUser.department !== currentUser.department) {
+      return new NextResponse("Forbidden: Target user not in your department", { status: 403 });
+    }
+
+    const updated = await (prisma as any).user.update({
+      where: { id: userId },
+      data: { name, employeeId, role, department }
+    });
+
+    return NextResponse.json(updated);
+  } catch (error) {
+    console.error("[ADMIN_USERS_PUT]", error);
+    return new NextResponse("Internal Error", { status: 500 });
+  }
+}
+
+// DELETE: Remove a user
+export async function DELETE(req: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
+
+    const currentUser = await prisma.user.findUnique({ where: { email: session.user.email! } });
+    if (!currentUser || (currentUser.role !== "ADMIN" && currentUser.role !== "HOD")) {
+      return new NextResponse("Forbidden", { status: 403 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const userId = searchParams.get("userId");
+
+    if (!userId) return new NextResponse("userId is required", { status: 400 });
+
+    const targetUser = await prisma.user.findUnique({ where: { id: userId } });
+    if (!targetUser) return new NextResponse("Target user not found", { status: 404 });
+
+    // HOD validation
+    if (currentUser.role === "HOD" && targetUser.department !== currentUser.department) {
+      return new NextResponse("Forbidden: Target user not in your department", { status: 403 });
+    }
+
+    // Delete linked records first to prevent foreign key errors (if any)
+    // For now we just delete the user, as we don't have constraints defined that block direct user deletion
+    // but in a production app, you'd cascade or handle this.
+    await prisma.user.delete({ where: { id: userId } });
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[ADMIN_USERS_DELETE]", error);
+    return new NextResponse("Internal Error", { status: 500 });
+  }
+}

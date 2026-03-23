@@ -8,6 +8,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { getSocket } from "@/lib/socket";
 import BirthdayCelebration from "./BirthdayCelebration";
+import { toast as hotToast } from "react-hot-toast";
 
 interface Notification {
   id: string;
@@ -82,9 +83,18 @@ export default function NotificationBell() {
 
   useEffect(() => {
     fetchNotifications();
+    
+    // Request Native Push Notification Permissions for PWA/Mobile
+    if ("Notification" in window && Notification.permission !== "granted" && Notification.permission !== "denied") {
+      Notification.requestPermission();
+    }
 
     if (!session?.user?.id) return;
     const socket = getSocket(session.user.id, session.user.name || "", (session.user as any).department || "");
+
+    socket.on("connect", () => console.log(`[SOCKET] Connected to signaling server as ${session.user?.id} (${socket.id})`));
+    socket.on("disconnect", () => console.log(`[SOCKET] Disconnected from signaling server`));
+    socket.on("connect_error", (err) => console.error(`[SOCKET] Connection Error:`, err));
 
     const handleNewNotification = (notification: Notification) => {
       setNotifications(prev => {
@@ -95,6 +105,29 @@ export default function NotificationBell() {
         const audio = new Audio("/notification.wav");
         audio.play().catch(e => console.log("Sound play prevented", e));
         
+        // Native Mobile/Desktop Push Notification
+        if ("Notification" in window && Notification.permission === "granted") {
+          navigator.serviceWorker.ready.then(registration => {
+            registration.showNotification("PROJEX Update", {
+              body: notification.message.replace("[BIRTHDAY]", ""),
+              icon: "/projexxx-vertical.jpeg",
+              badge: "/projexxx-vertical.jpeg",
+              data: notification.link || "/"
+            });
+          }).catch(() => {
+             new Notification("PROJEX Update", {
+               body: notification.message.replace("[BIRTHDAY]", ""),
+               icon: "/projexxx-vertical.jpeg"
+             });
+          });
+        }
+
+        hotToast.success(notification.message.replace("[BIRTHDAY]", ""), {
+           icon: notification.type === 'MESSAGE' ? '💬' : '🔔',
+           duration: 6000,
+           position: 'top-left'
+        });
+
         // Auto hide toast after 10s
         setTimeout(() => {
           setToast(null);
@@ -204,7 +237,7 @@ export default function NotificationBell() {
                 setToast(null);
             }}
             style={{
-              position: "fixed", bottom: 24, right: 24,
+              position: "fixed", top: 24, left: 24,
               width: 320, background: "white", padding: "16px",
               borderRadius: "16px", boxShadow: "0 20px 40px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05)",
               zIndex: 9999, display: "flex", gap: 12, alignItems: "flex-start",

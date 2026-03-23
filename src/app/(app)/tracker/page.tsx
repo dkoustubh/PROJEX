@@ -3,11 +3,13 @@
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { usePerms } from "@/context/PermissionContext";
+
 import { 
   Plus, Download, Clock, FileText, Calendar, Users, 
   ChevronDown, CheckCircle, AlertCircle, Send,
   X, ArrowRight, MessageSquare, List, Info, ChevronLeft, ChevronRight, Search,
-  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck
+  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck, Edit2
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -38,7 +40,7 @@ const PROJECT_CODES = [
   "MB: 0024A206",
 ];
 
-const DEPARTMENTS = ["IT", "Mechanical Design", "Electrical Design", "Finance", "HR", "QUALITY", "PRODUCTION", "LOGISTICS", "ACCOUNTS", "R&D"];
+const DEPARTMENTS = ["IT", "Mechanical Design", "Electrical Design", "Finance", "HR", "QUALITY", "PRODUCTION", "LOGISTICS", "ACCOUNTS", "R&D", "Projects"];
 
 const PROJECT_TOOLTIPS: Record<string, string> = {
   "VECV: 0023A008": "Volvo Eicher Commercial Vehicles - Engine Project",
@@ -86,7 +88,9 @@ const STATUS_DOTS = {
 
 export default function DailyTrackerPage() {
   const { data: session } = useSession();
+  const { can } = usePerms();
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
+
   const [teamStatus, setTeamStatus] = useState<TeamMember[]>([]);
   const [personalCalendar, setPersonalCalendar] = useState<{ date: string; status: string; holidayTitle?: string }[]>([]);
   const [teamCalendar, setTeamCalendar] = useState<any[]>([]);
@@ -130,6 +134,15 @@ export default function DailyTrackerPage() {
   const [filterText, setFilterText] = useState("");
   const [filterStatus, setFilterStatus] = useState("ALL");
   const [cronHealthy, setCronHealthy] = useState(false);
+
+  // Advanced Compliance Analytics
+  const [complianceMonth, setComplianceMonth] = useState(new Date().getMonth());
+  const [complianceYear, setComplianceYear] = useState(new Date().getFullYear());
+  const [advFilterStart, setAdvFilterStart] = useState("");
+  const [advFilterEnd, setAdvFilterEnd] = useState("");
+  const [selectedComplianceUser, setSelectedComplianceUser] = useState<any>(null);
+  const [selectedDrilldownDate, setSelectedDrilldownDate] = useState<any>(null);
+  const [drillTrackerData, setDrillTrackerData] = useState<any>(null);
 
   const isAdminOrHOD = session?.user?.role === "ADMIN" || session?.user?.role === "HOD";
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -476,14 +489,25 @@ export default function DailyTrackerPage() {
   const fetchTeamStats = async () => {
     try {
       const d = selectedDept || (session?.user?.role === 'HOD' ? session?.user?.department : '');
-      if (!d && session?.user?.role !== 'ADMIN') return; // Only return if not admin and no department selected
+      if (!d && session?.user?.role !== 'ADMIN') return; 
       const deptParam = d ? `&dept=${d}` : '';
-      const res = await fetch(`/api/team/compliance-stats?month=${calMonth}&year=${calYear}${deptParam}`);
+      
+      let url = `/api/team/compliance-stats?month=${complianceMonth}&year=${complianceYear}${deptParam}`;
+      if (advFilterStart && advFilterEnd) {
+         url = `/api/team/compliance-stats?startDate=${advFilterStart}&endDate=${advFilterEnd}${deptParam}`;
+      }
+      
+      const res = await fetch(url);
       if (res.ok) setTeamStats(await res.json());
     } catch (e) {
       console.error(e);
     }
   };
+
+  useEffect(() => {
+    if (showTeamGridModal) fetchTeamStats();
+  }, [complianceMonth, complianceYear]);
+
 
   const downloadTeamReportXlsx = () => {
     window.location.href = `/api/reports/tracker?month=${calMonth}&year=${calYear}${selectedDept ? `&dept=${selectedDept}` : ''}`;
@@ -684,14 +708,17 @@ export default function DailyTrackerPage() {
             >
               <LayoutGrid size={14} /> COMPLIANCE OVERVIEW
             </button>
-            <button 
-              onClick={downloadTeamReportXlsx}
-              className="btn-ghost" 
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 900, padding: "6px 12px", borderRadius: 10, background: "#ecfdf5", color: "#059669", border: "1px solid #10b98130" }}
-            >
-              <FileSpreadsheet size={14} /> EXPORT ALL DATA
-            </button>
+            {can('tracker', 'exportReports') && (
+              <button 
+                onClick={downloadTeamReportXlsx}
+                className="btn-ghost" 
+                style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 900, padding: "6px 12px", borderRadius: 10, background: "#ecfdf5", color: "#059669", border: "1px solid #10b98130" }}
+              >
+                <FileSpreadsheet size={14} /> EXPORT ALL DATA
+              </button>
+            )}
           </div>
+
         </div>
       )}
 
@@ -883,15 +910,17 @@ export default function DailyTrackerPage() {
                               </span>
                               {dayDetails?.missed?.length > 0 && (
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                  <button 
-                                    onClick={sendRemindersToAll} 
-                                    disabled={isRemindingAll}
-                                    style={{ border: "none", background: "#ef444415", color: "#ef4444", fontSize: 10, fontWeight: 900, padding: "4px 10px", borderRadius: 8, cursor: "pointer", transition: "0.2s" }}
-                                    onMouseOver={e => (e.currentTarget.style.background = "#ef444430")}
-                                    onMouseOut={e => (e.currentTarget.style.background = "#ef444415")}
-                                  >
-                                    {isRemindingAll ? "SENDING..." : "REMIND ALL"}
-                                  </button>
+                                  {can('tracker', 'sendReminders') && (
+                                    <button 
+                                      onClick={sendRemindersToAll} 
+                                      disabled={isRemindingAll}
+                                      style={{ border: "none", background: "#ef444415", color: "#ef4444", fontSize: 10, fontWeight: 900, padding: "4px 10px", borderRadius: 8, cursor: "pointer", transition: "0.2s" }}
+                                      onMouseOver={e => (e.currentTarget.style.background = "#ef444430")}
+                                      onMouseOut={e => (e.currentTarget.style.background = "#ef444415")}
+                                    >
+                                      {isRemindingAll ? "SENDING..." : "REMIND ALL"}
+                                    </button>
+                                  )}
                                   {cronHealthy && (
                                     <div 
                                       title="Task Scheduler Running"
@@ -908,14 +937,16 @@ export default function DailyTrackerPage() {
                                           <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "#ef4444", border: "1px solid #fecaca" }}>NF</div>
                                           <span style={{ fontSize: 13, fontWeight: 800, color: "#991b1b" }}>{u.name}</span>
                                         </div>
-                                        <button 
-                                          onClick={() => sendReminder(u.id, u.name, selectedDay.date)} 
-                                          disabled={reminderLoading === u.id} 
-                                          className="btn-primary" 
-                                          style={{ padding: "8px 14px", fontSize: 11, borderRadius: 10, background: "#ef4444", border: "none", color: "#fff", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
-                                        >
-                                          <Send size={12} /> {reminderLoading === u.id ? "..." : "Remind"}
-                                        </button>
+                                        {can('tracker', 'sendReminders') && (
+                                          <button 
+                                            onClick={() => sendReminder(u.id, u.name, selectedDay.date)} 
+                                            disabled={reminderLoading === u.id} 
+                                            className="btn-primary" 
+                                            style={{ padding: "8px 14px", fontSize: 11, borderRadius: 10, background: "#ef4444", border: "none", color: "#fff", fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+                                          >
+                                            <Send size={12} /> {reminderLoading === u.id ? "..." : "Remind"}
+                                          </button>
+                                        )}
                                     </div>
                                 )) : (
                                   <div style={{ padding: "40px 0", textAlign: "center", color: "#94a3b8", fontSize: 13, fontWeight: 600 }}>Everyone has filled!</div>
@@ -1093,7 +1124,7 @@ export default function DailyTrackerPage() {
                             Mark Absent
                         </button>
                     )}
-                    {isAdminOrHOD && (
+                    {isAdminOrHOD && can('tracker', 'adminEdit') && (
                         <button onClick={() => setShowHolidayModal(true)} style={{ flex: 1, padding: "14px", borderRadius: 16, border: "1.5px solid #7c3aed", color: "#7c3aed", background: "white", fontWeight: 800, cursor: "pointer", fontSize: 13, transition: "0.2s" }}>
                             Add Holiday
                         </button>
@@ -1294,9 +1325,47 @@ export default function DailyTrackerPage() {
                         <div style={{ background: "#1e293b", padding: 8, borderRadius: 12, color: "#fff" }}><TrendingUp size={24} /></div>
                         <h4 style={{ fontSize: 24, fontWeight: 900, color: "#1e293b", margin: 0 }}>Team Compliance Health</h4>
                       </div>
-                      <p style={{ fontSize: 13, color: "#64748b", fontWeight: 600, marginLeft: 44 }}>Tracker completion summary for {new Date(calYear, calMonth).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 12, marginLeft: 44, marginTop: 12 }}>
+                          <select 
+                             value={complianceMonth} 
+                             onChange={(e) => setComplianceMonth(parseInt(e.target.value))}
+                             style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 700, outline: "none" }}
+                          >
+                             {["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].map((m, i) => (
+                               <option key={m} value={i}>{m}</option>
+                             ))}
+                          </select>
+                          <select 
+                             value={complianceYear} 
+                             onChange={(e) => setComplianceYear(parseInt(e.target.value))}
+                             style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 700, outline: "none" }}
+                          >
+                             {[2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
+                          </select>
+                          
+                          <div style={{ width: 1, height: 24, background: "#e2e8f0", margin: "0 8px" }} />
+                          
+                          <div style={{ display: "flex", alignItems: "center", gap: 6, background: "#f1f5f9", padding: "4px 8px", borderRadius: 10, border: "1px solid #e2e8f0" }}>
+                              <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b", textTransform: "uppercase" }}>Adv Filter:</span>
+                              <input type="date" value={advFilterStart} onChange={e => setAdvFilterStart(e.target.value)} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, outline: "none" }} />
+                              <span style={{ fontSize: 11, fontWeight: 800, color: "#94a3b8" }}>-</span>
+                              <input type="date" value={advFilterEnd} onChange={e => setAdvFilterEnd(e.target.value)} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #cbd5e1", fontSize: 11, outline: "none" }} />
+                              <button onClick={fetchTeamStats} style={{ padding: "4px 10px", background: "#3b82f6", color: "white", borderRadius: 6, border: "none", fontSize: 11, fontWeight: 800, cursor: "pointer" }}>Apply</button>
+                              {(advFilterStart || advFilterEnd) && (
+                                <button onClick={() => { setAdvFilterStart(""); setAdvFilterEnd(""); setTimeout(fetchTeamStats, 0); }} style={{ padding: "4px", background: "transparent", color: "#64748b", borderRadius: 6, border: "none", cursor: "pointer" }}><X size={14} /></button>
+                              )}
+                          </div>
+                      </div>
                   </div>
-                  <button onClick={() => setShowTeamGridModal(false)} style={{ width: 48, height: 48, borderRadius: 16, border: "none", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 4px 6px -1px rgba(0,0,0,0.05)", color: "#1e293b" }}><X size={24} /></button>
+                  <div style={{ display: "flex", gap: 10 }}>
+                    <button 
+                        onClick={() => window.location.href = `/api/reports/tracker?${advFilterStart && advFilterEnd ? `startDate=${advFilterStart}&endDate=${advFilterEnd}` : `month=${complianceMonth}&year=${complianceYear}`}${selectedDept ? `&dept=${selectedDept}` : ''}`}
+                        style={{ padding: "10px 16px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+                    >
+                        <FileSpreadsheet size={16} /> Export to Excel
+                    </button>
+                    <button onClick={() => setShowTeamGridModal(false)} style={{ width: 40, height: 40, borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 4px rgba(0,0,0,0.02)", color: "#64748b" }}><X size={20} /></button>
+                  </div>
               </div>
 
               <div style={{ padding: 40, overflowY: "auto", flex: 1 }} className="custom-scrollbar">
@@ -1342,12 +1411,167 @@ export default function DailyTrackerPage() {
                                           <Pdf size={12} /> PDF
                                       </button>
                                   </div>
+                                  <button
+                                      onClick={() => setSelectedComplianceUser(u)}
+                                      style={{ width: "100%", marginTop: 8, padding: "10px", borderRadius: 12, border: "none", background: "#f8fafc", color: "#0f172a", fontSize: 11, fontWeight: 800, cursor: "pointer", transition: "0.2s" }}
+                                  >
+                                      VIEW DRILLDOWN
+                                  </button>
                               </div>
                           </div>
                       ))}
                   </div>
               </div>
           </div>
+        </div>
+      )}
+
+      {selectedComplianceUser && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1400, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(15, 23, 42, 0.4)", backdropFilter: "blur(12px)", padding: 20 }}>
+          <div className="animate-in fade-in zoom-in duration-300" style={{ width: "100%", maxWidth: 640, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 32, boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)", overflow: "hidden", maxHeight: "90vh", display: "flex", flexDirection: "column" }}>
+              <div style={{ padding: "24px 32px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc" }}>
+                  <div>
+                      <h4 style={{ fontSize: 20, fontWeight: 900, color: "#1e293b", margin: 0 }}>{selectedComplianceUser.name}'s Drilldown</h4>
+                      <p style={{ fontSize: 12, color: "#64748b", fontWeight: 600, margin: "4px 0 0 0" }}>Compliance Date Range Analysis</p>
+                  </div>
+                  <button onClick={() => setSelectedComplianceUser(null)} style={{ width: 40, height: 40, borderRadius: 12, border: "none", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 4px 6px -1px rgba(0,0,0,0.05)", color: "#1e293b" }}><X size={20} /></button>
+              </div>
+              <div style={{ padding: 32, overflowY: "auto" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, padding: "0 8px" }}>
+                     {(() => {
+                        let sd = new Date(complianceYear, complianceMonth, 1);
+                        let ed = new Date(complianceYear, complianceMonth + 1, 0);
+                        if (advFilterStart && advFilterEnd) {
+                          sd = new Date(advFilterStart);
+                          ed = new Date(advFilterEnd);
+                        }
+                        const datesArray = [];
+                        let temp = new Date(sd);
+                        while (temp <= ed) {
+                          if (temp.getDay() !== 0) datesArray.push(new Date(temp));
+                          temp.setDate(temp.getDate() + 1);
+                        }
+                        
+                        const filled = datesArray.filter(d => selectedComplianceUser.filledDates?.includes(d.toISOString().split('T')[0]));
+                        const missed = datesArray.filter(d => !selectedComplianceUser.filledDates?.includes(d.toISOString().split('T')[0]));
+                        
+                        return (
+                           <>
+                             {/* Left: Filled */}
+                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                <h5 style={{ fontSize: 13, fontWeight: 900, color: "#166534", margin: 0, paddingBottom: 8, borderBottom: "2px solid #22c55e", position: "sticky", top: 0, background: "#fff", zIndex: 10 }}>✅ FILLED ({filled.length})</h5>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", paddingRight: 8 }}>
+                                  {filled.map(dateObj => {
+                                      const isoDate = dateObj.toISOString().split('T')[0];
+                                      return (
+                                        <div key={isoDate} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: 12 }}>
+                                            <span style={{ fontSize: 13, fontWeight: 800, color: "#166534" }}>{dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                                            <button onClick={async () => {
+                                               setSelectedDrilldownDate(isoDate);
+                                               try {
+                                                  const res = await fetch(`/api/daily-tracker?userId=${selectedComplianceUser.id}&date=${isoDate}`);
+                                                  if (res.ok) setDrillTrackerData(await res.json());
+                                               } catch(e) {}
+                                            }} style={{ padding: "6px 12px", background: "#22c55e", color: "white", border: "none", borderRadius: 8, fontSize: 11, fontWeight: 800, cursor: "pointer" }}>VIEW SUBMISSION</button>
+                                        </div>
+                                      );
+                                  })}
+                                </div>
+                             </div>
+
+                             {/* Right: Missed */}
+                             <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                                <h5 style={{ fontSize: 13, fontWeight: 900, color: "#991b1b", margin: 0, paddingBottom: 8, borderBottom: "2px solid #ef4444", position: "sticky", top: 0, background: "#fff", zIndex: 10 }}>🛑 MISSED ({missed.length})</h5>
+                                <div style={{ display: "flex", flexDirection: "column", gap: 8, overflowY: "auto", paddingRight: 8 }}>
+                                  {missed.map(dateObj => {
+                                      const isoDate = dateObj.toISOString().split('T')[0];
+                                      return (
+                                        <div key={isoDate} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", background: "#fef2f2", border: "1px solid #fecaca", borderRadius: 12 }}>
+                                            <span style={{ fontSize: 13, fontWeight: 800, color: "#991b1b" }}>{dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+                                            <button onClick={() => sendReminder(selectedComplianceUser.id, selectedComplianceUser.name, isoDate)} style={{ padding: "6px 12px", background: "#ef4444", color: "white", border: "none", borderRadius: 8, fontSize: 11, fontWeight: 800, cursor: "pointer" }}>REMIND</button>
+                                        </div>
+                                      );
+                                  })}
+                                </div>
+                             </div>
+                           </>
+                        );
+                     })()}
+                  </div>
+              </div>
+          </div>
+        </div>
+      )}
+
+      {selectedDrilldownDate && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 1500, display: "flex", alignItems: "center", justifyContent: "center", background: "rgba(15, 23, 42, 0.4)", backdropFilter: "blur(12px)", padding: 20 }}>
+           <div className="animate-in fade-in zoom-in duration-300" style={{ width: "100%", maxWidth: 720, background: "#fff", border: "1px solid #e2e8f0", borderRadius: 32, boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)", overflow: "hidden", maxHeight: "85vh", display: "flex", flexDirection: "column" }}>
+              {/* Sticky Header with X Close */}
+              <div style={{ padding: "20px 32px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc", position: "sticky", top: 0, zIndex: 20 }}>
+                  <div>
+                      <h4 style={{ fontSize: 20, fontWeight: 900, color: "#1e293b", margin: 0 }}>
+                        {selectedComplianceUser?.name} — {new Date(selectedDrilldownDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                      </h4>
+                      <p style={{ fontSize: 12, color: "#64748b", fontWeight: 600, margin: "4px 0 0 0" }}>
+                        {drillTrackerData && drillTrackerData.length > 0 ? `${drillTrackerData.length} submission(s) found` : "No submissions found for this date"}
+                      </p>
+                  </div>
+                  <button onClick={() => { setSelectedDrilldownDate(null); setDrillTrackerData(null); }} style={{ width: 40, height: 40, borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 4px rgba(0,0,0,0.04)", color: "#64748b", flexShrink: 0 }}><X size={20} /></button>
+              </div>
+
+              {/* Scrollable Body */}
+              <div style={{ padding: 32, minHeight: 150, overflowY: "auto", flex: 1 }} className="custom-scrollbar">
+                   {drillTrackerData && drillTrackerData.length > 0 ? (
+                      drillTrackerData.map((t: any) => (
+                         <div key={t.id} style={{ padding: 0, background: "#fff", borderRadius: 20, border: "1.5px solid #e2e8f0", marginBottom: 16, overflow: "hidden" }}>
+                           {/* Card Header */}
+                           <div style={{ padding: "16px 20px", background: "#f8fafc", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                               <span style={{ padding: "4px 10px", background: "#3b82f620", color: "#3b82f6", borderRadius: 8, fontSize: 11, fontWeight: 900 }}>{t.projectCode}</span>
+                               <span style={{ fontSize: 13, fontWeight: 800, color: "#1e293b" }}>{t.hours}h logged</span>
+                             </div>
+                             <span style={{ padding: "4px 10px", background: t.workStatus === "COMPLETED" ? "#22c55e18" : t.workStatus === "IN_PROGRESS" ? "#eab30818" : "#3b82f618", color: t.workStatus === "COMPLETED" ? "#22c55e" : t.workStatus === "IN_PROGRESS" ? "#eab308" : "#3b82f6", borderRadius: 8, fontSize: 10, fontWeight: 900 }}>{t.workStatus}</span>
+                           </div>
+
+                           {/* Card Body - Full Data View */}
+                           <div style={{ padding: "20px" }}>
+                             <div style={{ marginBottom: 16 }}>
+                               <div style={{ fontSize: 11, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", marginBottom: 6 }}>Task Summary</div>
+                               <div style={{ fontSize: 14, fontWeight: 600, color: "#1e293b", lineHeight: 1.6, whiteSpace: "pre-wrap", background: "#f8fafc", padding: "12px 16px", borderRadius: 12, border: "1px solid #f1f5f9" }}>{t.summary}</div>
+                             </div>
+
+                             {t.blockage && (
+                               <div style={{ marginBottom: 16 }}>
+                                 <div style={{ fontSize: 11, fontWeight: 800, color: "#ef4444", textTransform: "uppercase", marginBottom: 6 }}>Blockages Reported</div>
+                                 <div style={{ fontSize: 13, fontWeight: 600, color: "#991b1b", background: "#fef2f2", padding: "12px 16px", borderRadius: 12, border: "1px solid #fecaca" }}>{t.blockage}</div>
+                               </div>
+                             )}
+
+                             <div style={{ display: "flex", gap: 10 }}>
+                               <button 
+                                 onClick={() => { handleEdit(t); setSelectedDrilldownDate(null); setSelectedComplianceUser(null); setShowTeamGridModal(false); }} 
+                                 style={{ padding: "10px 18px", background: "#1e293b", color: "white", border: "none", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+                               >
+                                 <Edit2 size={14} /> Edit Submission
+                               </button>
+                             </div>
+                           </div>
+                         </div>
+                      ))
+                   ) : (
+                      <div style={{ textAlign: "center", padding: 40 }}>
+                         <div style={{ width: 64, height: 64, borderRadius: "50%", background: "#fef2f2", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+                           <AlertCircle size={32} color="#ef4444" />
+                         </div>
+                         <div style={{ fontSize: 18, fontWeight: 900, color: "#ef4444", marginBottom: 8 }}>NOT FILLED</div>
+                         <p style={{ fontSize: 13, color: "#64748b", marginBottom: 20 }}>This user has not submitted any tracker entries for this date.</p>
+                         <button onClick={() => sendReminder(selectedComplianceUser.id, selectedComplianceUser.name, selectedDrilldownDate)} style={{ padding: "12px 24px", background: "#ef4444", color: "white", border: "none", borderRadius: 12, fontSize: 13, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, margin: "0 auto" }}>
+                           <Send size={14} /> Send Notification / Reminder
+                         </button>
+                      </div>
+                   )}
+              </div>
+           </div>
         </div>
       )}
 

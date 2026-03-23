@@ -974,3 +974,109 @@ body {
     display: none; /* Provide a search icon toggle for small screens in future */
   }
 }
+
+/* ═══════════════════════════════════════════════════
+   PWA & MOBILE RESPONSIVE LAYOUT
+   ═══════════════════════════════════════════════════ */
+
+.mobile-menu-btn {
+  display: none;
+}
+
+.mobile-overlay-only {
+  display: none !important;
+}
+
+@media screen and (max-width: 850px) {
+  .mobile-menu-btn {
+    display: flex !important;
+  }
+  
+  .mobile-overlay-only {
+    display: block !important;
+  }
+  
+  .sidebar {
+    position: fixed;
+    top: 70px;
+    left: -280px;
+    width: 280px;
+    height: calc(100vh - 70px);
+    z-index: 9999;
+    box-shadow: var(--shadow-xl);
+    transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .sidebar.mobile-open {
+    left: 0;
+  }
+
+  .main-content {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  /* When the sidebar is open on mobile, add a dark overlay over the main content (handled partially here, but the sidebar overlays it) */
+  .app-container {
+    overflow-x: hidden;
+  }
+}
+
+/* Bottom Navigation Bar for PWA Core Views */
+.mobile-bottom-nav {
+  display: none;
+}
+
+@media screen and (max-width: 850px) {
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 70px;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    z-index: 1000;
+    justify-content: space-around;
+    align-items: center;
+    padding-bottom: env(safe-area-inset-bottom); /* iOS support */
+  }
+
+  .nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    color: #64748B;
+    text-decoration: none;
+    flex: 1;
+    height: 100%;
+    transition: all 0.2s;
+  }
+
+  .nav-tab.active {
+    color: #3B82F6;
+  }
+
+  .icon-container {
+    transition: transform 0.2s;
+  }
+  
+  .active-icon {
+    transform: translateY(-2px);
+  }
+
+  .tab-label {
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* Add padding to the main content container so we can scroll past the fixed bottom nav */
+  .page-container {
+    padding-bottom: calc(85px + env(safe-area-inset-bottom)) !important;
+  }
+}

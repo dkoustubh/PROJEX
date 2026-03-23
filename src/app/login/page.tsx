@@ -6,9 +6,10 @@ import { useRouter } from "next/navigation";
 import { ArrowRight, ArrowLeft, Shield, User, Eye, EyeOff, KeyRound, CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import InstallPwaPrompt from "@/components/InstallPwaPrompt";
 import Image from "next/image";
 
-const DEPARTMENTS = ["IT", "Mechanical Design", "R&D", "Electrical Design", "HR Admin", "Purchase", "Sales", "Controls", "Mechanical Workshop", "Electrical Workshop", "Walter", "Installation & Commissioning", "Finance"];
+const DEPARTMENTS = ["IT", "Mechanical Design", "R&D", "Electrical Design", "HR Admin", "Purchase", "Sales", "Controls", "Mechanical Workshop", "Electrical Workshop", "Walter", "Installation & Commissioning", "Finance", "Projects"];
 
 type Screen = "login" | "forgotStep1" | "forgotStep2" | "forgotDone";
 
@@ -181,6 +182,7 @@ export default function LoginPage() {
                   <button type="submit" className="btn btn-primary login-submit-btn" disabled={isLoading}>
                     {isLoading ? <><Loader2 size={15} /> Signing in...</> : <>Sign in <ArrowRight size={16} /></>}
                   </button>
+                  <InstallPwaPrompt />
                 </form>
 
                 <div className="login-footer-links">

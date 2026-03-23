@@ -1,6 +1,6 @@
 "use client";
 
-import { useSession } from 'next-auth/react';
+import { useSession, signOut } from 'next-auth/react';
 import { useState, useEffect } from 'react';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -14,20 +14,26 @@ import ProductTour from '@/components/ProductTour';
 import DiagnosticsPanel from '@/components/DiagnosticsPanel';
 import GrievanceModal from "@/components/GrievanceModal";
 import DepartmentReminderToggle from "@/components/DepartmentReminderToggle";
+import ViewToggle from "@/components/ViewToggle";
+import MicroservicesControl from "@/components/MicroservicesControl";
 import AudioCall from "@/components/AudioCall";
 import GroupMeeting from "@/components/GroupMeeting";
-import { 
+import MobileBottomNav from "@/components/MobileBottomNav";
+import MobilePermissions from "@/components/MobilePermissions";
+import {
   X, Megaphone, BellRing, Home, CheckSquare, MessageSquare,
   Activity, Layout, Code,
   List, Columns, Settings, SlidersHorizontal, EyeOff, Folder,
   ClipboardList, Shield, Users, HelpCircle, ChevronLeft, ChevronRight, UserCog,
   BarChart3, Stethoscope, Info, Smartphone, CheckCircle,
-  Keyboard, Command, ArrowBigUp as Shift, Zap, History, ClipboardPaste, MessageSquareText, Menu
+  Keyboard, Command, ArrowBigUp as Shift, Zap, History, ClipboardPaste, MessageSquareText, Menu, UserCheck
 } from 'lucide-react';
+import { Toaster } from "react-hot-toast";
 import ShortcutLegend from "@/components/ShortcutLegend";
 import { getSocket } from "@/lib/socket";
 import Link from 'next/link';
 import Image from 'next/image';
+import { PermissionProvider, usePerms } from "@/context/PermissionContext";
 
 /* ─── Tooltip wrapper ─── */
 function Tip({ text, children }: { text: string; children: React.ReactNode }) {
@@ -40,7 +46,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
 }
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [showMembers, setShowMembers] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [projects, setProjects] = useState<any[]>([]);
@@ -50,16 +56,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const [showGrievance, setShowGrievance] = useState(false);
   const [showTour, setShowTour] = useState(false);
-  
+
   const role = session?.user?.role || "USER";
   const dept = session?.user?.department || "";
   const isAdmin = role === "ADMIN";
   const isHOD = role === "HOD";
+  const { can } = usePerms();
+
   // Team Dashboard visible to Admin + HOD
   const showTeam = isAdmin || isHOD;
-  // Role-specific visibility flags
   const showAdminOnly = isAdmin;
-  const showHODAndAdmin = isAdmin || isHOD;
+
+  // Auto-close sidebar on mobile when route changes
+  useEffect(() => {
+    setIsSidebarCollapsed(false);
+  }, [pathname]);
 
   const TRACKER_PROJECTS = [
     { id: "vecv", name: "VECV", color: "#FF6B6B", dept: "Mechanical Design" },
@@ -95,7 +106,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!session?.user?.id) return;
     const socket = getSocket(session.user.id, session.user.name || "", (session.user as any).department || "");
-    
+
     const handleTaskAssigned = (task: any) => {
       console.log("[LAYOUT] Task assigned to me:", task.title);
       // Refresh the current route's server component data so My Tasks picks up the new task
@@ -113,7 +124,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!session?.user?.id) return;
 
     const socket = getSocket(session.user.id);
-    
+
     const onSignal = async ({ fromId, signal }: any) => {
       if (signal.type === "offer") {
           if (!activeCall) {
@@ -174,15 +185,59 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     setActiveMeeting({ roomId, roomName });
   };
 
+  // Fix: Prevent rendering false or unhydrated UI content that causes flicker
+  if (status === "loading") {
+    return (
+      <div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0F172A', flexDirection: 'column', gap: 20 }}>
+        <img src="/projexxx-vertical.jpeg" alt="PROJEX" style={{ width: 64, height: 64, borderRadius: 12, opacity: 0.8, animation: 'pulse 2s infinite' }} />
+        <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', fontWeight: 600, letterSpacing: '1px' }}>INITIALIZING ENVIRONMENT...</div>
+        <style jsx>{`
+          @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
-    <div className="app-container" style={{ flexDirection: 'column' }}>
+    <PermissionProvider>
+      <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--background)', color: 'var(--foreground)' }}>
+        <style dangerouslySetInnerHTML={{ __html: `
+          :root {
+            --primary: #3b82f6;
+            --primary-light: #eff6ff;
+            --primary-dark: #2563eb;
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --foreground: #1e293b;
+            --muted: #64748b;
+            --muted-bg: #f8fafc;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+          }
+
+          body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--background);
+            color: var(--foreground);
+            overflow-x: hidden;
+          }
+          /* Add other global styles here if needed */
+        `}} />
         <ProductTour forceStart={showTour} onClose={() => setShowTour(false)} />
         <ShortcutLegend />
-        
+
         {/* Persistent Broadcast Banner */}
         <AnimatePresence>
           {activeBroadcast && (
-            <motion.div 
+            <motion.div
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
@@ -200,8 +255,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     {activeBroadcast.message}
                   </div>
                 </div>
-                <button 
-                  onClick={() => setActiveBroadcast(null)} 
+                <button
+                  onClick={() => setActiveBroadcast(null)}
                   style={{ background: 'rgba(0,0,0,0.1)', border: 'none', borderRadius: '50%', width: 24, height: 24, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', cursor: 'pointer' }}
                 >
                   <X size={14} />
@@ -212,9 +267,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </AnimatePresence>
 
         {/* Topbar - Pill Design */}
-        <header className="topbar" style={{ 
-          margin: '0', 
-          padding: '12px 24px', 
+        <header className="topbar" style={{
+          margin: '0',
+          padding: '12px 24px',
           backgroundColor: '#0F172A',
           backgroundImage: 'linear-gradient(rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.06) 1px, transparent 1px), linear-gradient(90deg, #0F172A 0%, #1E3A8A 100%)',
           backgroundSize: '32px 32px, 32px 32px, 100% 100%',
@@ -227,7 +282,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           borderBottom: '1px solid rgba(255,255,255,0.04)',
           zIndex: 1000,
           flexShrink: 0,
-          
+
           /* CSS Variable overrides for inner components to behave like dark mode inside the pill */
           '--surface': '#10172A',
           '--foreground': '#FFFFFF',
@@ -236,18 +291,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           '--muted-bg': 'rgba(255,255,255,0.05)',
           '--primary': '#4f74fd',
         } as React.CSSProperties}>
-          
+
           <div className="header-left" style={{ gap: 24, paddingLeft: 4 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <button 
+              <button
                 onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
                 style={{ background: 'transparent', border: 'none', color: 'white', display: 'flex', alignItems: 'center', cursor: 'pointer' }}
                 className="mobile-menu-btn"
               >
                 <Menu size={24} />
               </button>
-              <Link href="/dashboard" id="tour-dashboard" style={{ 
-                height: 46, padding: '0 16px', borderRadius: '50px', background: '#FFFFFF', 
+              <Link href="/dashboard" id="tour-dashboard" style={{
+                height: 46, padding: '0 16px', borderRadius: '50px', background: '#FFFFFF',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
                 boxShadow: '0 4px 12px rgba(255,255,255,0.15)', textDecoration: 'none'
               }}>
@@ -260,10 +315,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', fontWeight: 500 }}>
                   Workspace
                 </span>
-                <button 
+                <button
                   onClick={() => setShowMembers(true)}
-                  style={{ 
-                    background: 'transparent', border: 'none', color: '#FFFFFF', 
+                  style={{
+                    background: 'transparent', border: 'none', color: '#FFFFFF',
                     fontSize: 14, fontWeight: 500, cursor: 'pointer', opacity: 0.9,
                     padding: 0, transition: 'opacity 0.2s'
                   }}
@@ -277,23 +332,27 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="header-right" style={{ gap: 16 }}>
-            <div style={{ width: 450, transition: 'width 0.3s' }} className="search-wrapper" id="tour-search">
-               <GlobalSearch />
-            </div>
-            
+            {can('navbar', 'globalSearch') && (
+              <div style={{ width: 450, transition: 'width 0.3s' }} className="search-wrapper" id="tour-search">
+                 <GlobalSearch />
+              </div>
+            )}
+
             <div style={{ display: "flex", alignItems: "center", gap: 12, paddingRight: 8, color: 'white' }}>
-              <DepartmentReminderToggle />
+              <ViewToggle />
+              {can('navbar', 'cron') && <MicroservicesControl isAdmin={isAdmin} />}
+              {(isAdmin || isHOD) && can('navbar', 'reminderSummary') && <DepartmentReminderToggle />}
               <ThemeToggle />
               <span id="tour-notifications"><NotificationBell /></span>
-              {isAdmin && <DiagnosticsPanel />}
-              
-              <button 
+              {can('navbar', 'diagnostics') && <DiagnosticsPanel />}
+
+              <button
                 id="tour-grievance"
                 onClick={() => setShowGrievance(true)}
                 title="Support & Grievance"
-                style={{ 
-                  background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%', 
-                  width: 36, height: 36, display: 'flex', alignItems: 'center', 
+                style={{
+                  background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                  width: 36, height: 36, display: 'flex', alignItems: 'center',
                   justifyContent: 'center', cursor: 'pointer', transition: '0.2s', color: 'white'
                 }}
                 onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
@@ -303,13 +362,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               </button>
 
               <Tip text="Start Project Tour">
-              <button 
+              <button
                 id="tour-help-btn"
                 onClick={() => { localStorage.removeItem('projex_tour_v2_completed'); setShowTour(true); }}
                 title="Project Tour & Help"
-                style={{ 
-                  background: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.2))', border: 'none', borderRadius: '50%', 
-                  width: 36, height: 36, display: 'flex', alignItems: 'center', 
+                style={{
+                  background: 'linear-gradient(135deg, rgba(59,130,246,0.2), rgba(139,92,246,0.2))', border: 'none', borderRadius: '50%',
+                  width: 36, height: 36, display: 'flex', alignItems: 'center',
                   justifyContent: 'center', cursor: 'pointer', transition: '0.2s', color: '#60a5fa',
                   fontWeight: 800, fontSize: 18
                 }}
@@ -322,11 +381,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
               { (isAdmin || (isHOD && dept === "IT")) && (
                 <Tip text="Project Documentation & Guide">
-                  <button 
+                  <button
                     onClick={() => window.open("/Project_Info.html", "_blank")}
-                    style={{ 
-                      background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%', 
-                      width: 36, height: 36, display: 'flex', alignItems: 'center', 
+                    style={{
+                      background: 'rgba(255,255,255,0.1)', border: 'none', borderRadius: '50%',
+                      width: 36, height: 36, display: 'flex', alignItems: 'center',
                       justifyContent: 'center', cursor: 'pointer', transition: '0.2s', color: '#60a5fa'
                     }}
                     onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.2)'}
@@ -342,84 +401,154 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-      <GrievanceModal 
-        isOpen={showGrievance} 
-        onClose={() => setShowGrievance(false)} 
-        isAdmin={isAdmin} 
-        currentUserId={session?.user?.id || ""} 
+      <GrievanceModal
+        isOpen={showGrievance}
+        onClose={() => setShowGrievance(false)}
+        isAdmin={isAdmin}
+        currentUserId={session?.user?.id || ""}
       />
-      
+
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden', paddingTop: 20 }}>
+      {/* Mobile Drawer Overlay */}
+      <AnimatePresence>
+        {isSidebarCollapsed && (
+          <motion.div
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => setIsSidebarCollapsed(false)}
+            style={{ position: 'fixed', inset: 0, zIndex: 9998, background: 'rgba(0,0,0,0.5)', backdropFilter: 'blur(4px)' }}
+            className="mobile-overlay-only"
+          />
+        )}
+      </AnimatePresence>
+
       {/* Sidebar */}
       <aside className={`sidebar ${isSidebarCollapsed ? 'mobile-open' : ''}`}>
         <div className="sidebar-scroll">
           <ul className="nav-menu" style={{ paddingTop: 10 }}>
 
 
-            <Tip text="Log your daily work hours, project details, and get your activity recorded">
-              <Link href="/tracker" className={`nav-item ${pathname.startsWith('/tracker') ? 'active' : ''}`} id="tour-tracker">
-                <ClipboardList /> <span className="nav-label">Daily Tracker</span>
-              </Link>
-            </Tip>
-
-            {showTeam && (
-              <Tip text="See your team's daily tracker status, attendance calendar, and download reports">
-                <Link href="/team" className={`nav-item ${pathname.startsWith('/team') ? 'active' : ''}`} id="tour-team">
-                  <Users /> <span className="nav-label">Team Dashboard</span>
+            {can('sidebar', 'dailyTracker') && (
+              <Tip text="Log your daily work hours, project details, and get your activity recorded">
+                <Link href="/tracker" className={`nav-item ${pathname.startsWith('/tracker') ? 'active' : ''}`} id="tour-tracker">
+                  <ClipboardList /> <span className="nav-label">Daily Tracker</span>
                 </Link>
               </Tip>
             )}
 
-            {(isHOD || isAdmin) && (
-              <Tip text="Access the production NAS-based archival storage and versioned master reports">
-                <Link href="/archive" className={`nav-item ${pathname.startsWith('/archive') ? 'active' : ''}`} id="tour-archive">
-                  <Folder /> <span className="nav-label">Master Archive</span>
-                </Link>
-              </Tip>
-            )}
 
-            {isHOD && (
-               <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                   <Tip text="Add and manage projects for your department">
-                    <Link href="/admin/projects" className={`nav-item ${pathname === '/admin/projects' ? 'active' : ''}`}>
-                      <Layout /> <span className="nav-label">Manage Projects</span>
-                    </Link>
-                  </Tip>
-                  <Tip text="View department productivity analytics and performance">
-                    <Link href="/admin/analytics" className={`nav-item ${pathname === '/admin/analytics' ? 'active' : ''}`}>
-                      <BarChart3 /> <span className="nav-label">Dept. Analytics</span>
-                    </Link>
-                  </Tip>
-                  <Tip text="Monitor live user activity and system utilization">
-                    <Link href="/admin/user-stats" className={`nav-item ${pathname === '/admin/user-stats' ? 'active' : ''}`}>
-                      <Users /> <span className="nav-label">User Stats</span>
-                    </Link>
-                  </Tip>
-                   <Link href="/admin/projects?create=true" style={{ margin: '10px 14px', padding: '10px', borderRadius: 12, background: 'var(--primary-light)', color: 'var(--primary)', fontWeight: 800, fontSize: 13, textAlign: 'center', textDecoration: 'none', border: '1px dashed var(--primary)' }}>
-                      + Create New Project
-                   </Link>
-                </div>
-            )}
+             { (showTeam && can('sidebar', 'teamDashboard')) && (
+                <Tip text="See your team's daily tracker status, attendance calendar, and download reports">
+                  <Link href="/team" className={`nav-item ${pathname.startsWith('/team') ? 'active' : ''}`} id="tour-team">
+                    <Users /> <span className="nav-label">Team Dashboard</span>
+                  </Link>
+                </Tip>
+              )}
+
+              {((isHOD || isAdmin) && can('sidebar', 'masterArchive')) && (
+                <Tip text="Access the production NAS-based archival storage and versioned master reports">
+                  <Link href="/archive" className={`nav-item ${pathname.startsWith('/archive') ? 'active' : ''}`} id="tour-archive">
+                    <Folder /> <span className="nav-label">Master Archive</span>
+                  </Link>
+                </Tip>
+              )}
+
+              {isHOD && (
+                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                     {can('sidebar', 'manageProjects') && (
+                       <Tip text="Add and manage projects for your department">
+                        <Link href="/admin/projects" className={`nav-item ${pathname === '/admin/projects' ? 'active' : ''}`}>
+                          <Layout /> <span className="nav-label">Manage Projects</span>
+                        </Link>
+                      </Tip>
+                     )}
+                    {can('sidebar', 'deptAnalytics') && (
+                      <Tip text="View department productivity analytics and performance">
+                        <Link href="/admin/analytics" className={`nav-item ${pathname === '/admin/analytics' ? 'active' : ''}`}>
+                          <BarChart3 /> <span className="nav-label">Dept. Analytics</span>
+                        </Link>
+                      </Tip>
+                    )}
+                    {can('sidebar', 'approvals') && (
+                      <Tip text="Review pending registration requests dynamically within your unit">
+                        <Link href="/admin/approvals" className={`nav-item ${pathname === '/admin/approvals' ? 'active' : ''}`}>
+                          <UserCheck /> <span className="nav-label">Approvals</span>
+                        </Link>
+                      </Tip>
+                    )}
+                    {can('sidebar', 'accessMatrix') && (
+                      <Tip text="Configure granular sidebar and feature-level permissions for your team">
+                        <Link href="/admin/access-matrix" className={`nav-item ${pathname === '/admin/access-matrix' ? 'active' : ''}`}>
+                          <Shield /> <span className="nav-label">Access Matrix</span>
+                        </Link>
+                      </Tip>
+                    )}
+                    {can('sidebar', 'userStats') && (
+                      <Tip text="Monitor live user activity and system utilization">
+                        <Link href="/admin/user-stats" className={`nav-item ${pathname === '/admin/user-stats' ? 'active' : ''}`}>
+                          <Users /> <span className="nav-label">User Stats</span>
+                        </Link>
+                      </Tip>
+                    )}
+                     {can('sidebar', 'createNewProject') && (
+                       <Link href="/admin/projects?create=true" style={{ margin: '10px 14px', padding: '10px', borderRadius: 12, background: 'var(--primary-light)', color: 'var(--primary)', fontWeight: 800, fontSize: 13, textAlign: 'center', textDecoration: 'none', border: '1px dashed var(--primary)' }}>
+                          + Create New Project
+                       </Link>
+                     )}
+                  </div>
+              )}
 
             {isAdmin && (
-                <Tip text="Monitor global user activity and diagnostics">
+                <>
+                  <Tip text="Upload desktop navigation logos and mobile shortcut files universally">
+                    <Link href="/admin/customize" className={`nav-item ${pathname === '/admin/customize' ? 'active' : ''}`}>
+                      <Settings /> <span className="nav-label">Customize Branding</span>
+                    </Link>
+                  </Tip>
+                  <Tip text="Diagnose architecture faults via an interactive System Map">
+                    <Link href="/admin/troubleshoot" className={`nav-item ${pathname === '/admin/troubleshoot' ? 'active' : ''}`}>
+                      <Activity /> <span className="nav-label">Troubleshoot</span>
+                    </Link>
+                  </Tip>
+                  <Tip text="Manage OpenClaw WhatsApp & Teams Graph integration vectors">
+                    <Link href="/admin/communication" className={`nav-item ${pathname === '/admin/communication' ? 'active' : ''}`}>
+                      <MessageSquareText /> <span className="nav-label">Communication</span>
+                    </Link>
+                  </Tip>
+                  <Tip text="Monitor global user activity and diagnostics">
                     <Link href="/admin/user-stats" className={`nav-item ${pathname === '/admin/user-stats' ? 'active' : ''}`}>
                         <Users /> <span className="nav-label">Global User Stats</span>
                     </Link>
-                </Tip>
+                  </Tip>
+                  <Tip text="Review enterprise-wide pending registration requests gracefully">
+                    <Link href="/admin/approvals" className={`nav-item ${pathname === '/admin/approvals' ? 'active' : ''}`}>
+                       <UserCheck /> <span className="nav-label">Auth Approvals</span>
+                    </Link>
+                  </Tip>
+                  <Tip text="Configure granular sidebar and feature-level permissions for all users">
+                    <Link href="/admin/access-matrix" className={`nav-item ${pathname === '/admin/access-matrix' ? 'active' : ''}`}>
+                      <Shield /> <span className="nav-label">Access Matrix</span>
+                    </Link>
+                  </Tip>
+                </>
             )}
 
-            <Tip text="View all tasks currently assigned to you across projects">
-              <Link href="/dashboard?filter=my-tasks" className={`nav-item ${pathname === '/dashboard' && searchParams?.get('filter') === 'my-tasks' ? 'active' : ''}`} id="tour-my-tasks">
-                <CheckSquare /> <span className="nav-label">My Task</span>
-              </Link>
-            </Tip>
+            {can('sidebar', 'myTasks') && (
+              <Tip text="View all tasks currently assigned to you across projects">
+                <Link href="/dashboard?filter=my-tasks" className={`nav-item ${pathname === '/dashboard' && searchParams?.get('filter') === 'my-tasks' ? 'active' : ''}`} id="tour-my-tasks">
+                  <CheckSquare /> <span className="nav-label">My Task</span>
+                </Link>
+              </Tip>
+            )}
 
-            <Tip text="Chat with your team, mention colleagues, and share files in real-time channels">
-              <Link href="/chat" className={`nav-item ${pathname.startsWith('/chat') ? 'active' : ''}`} id="tour-chat">
-                <MessageSquare /> <span className="nav-label">Team Chat</span>
-              </Link>
-            </Tip>
+
+            {can('sidebar', 'teamChat') && (
+              <Tip text="Chat with your team, mention colleagues, and share files in real-time channels">
+                <Link href="/chat" className={`nav-item ${pathname.startsWith('/chat') ? 'active' : ''}`} id="tour-chat">
+                  <MessageSquare /> <span className="nav-label">Team Chat</span>
+                </Link>
+              </Tip>
+            )}
+
 
             {showAdminOnly && (
               <Tip text="System diagnostics: Process monitoring, Redis caching visualized, and health logs">
@@ -522,6 +651,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </main>
       </div>
 
+      <MobileBottomNav role={role} />
+      <MobilePermissions />
+
       {/* Global Call Overlay */}
       {activeCall && session?.user && (
         <AudioCall 
@@ -605,6 +737,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           border-bottom-color: var(--foreground);
         }
       `}</style>
-    </div>
+      </div>
+    </PermissionProvider>
   );
 }

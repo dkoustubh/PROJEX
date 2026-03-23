@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJEX | Cinematic Hero</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=Syne:wght@800&family=Syncopate:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #ffffff;
+            --text: #000000;
+            --wireframe: #e5e7eb;
+            --accent: #3b82f6;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            height: 400vh; /* Multi-phase scroll */
+        }
+
+        #webgl-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .hero-text {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .hero-text h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 5vw;
+            margin: 0;
+            letter-spacing: -0.05em;
+            text-transform: uppercase;
+        }
+
+        .hero-text p {
+          font-size: 1.2vw;
+          color: #666;
+          margin-top: 10px;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
+        }
+
+        .scroll-indicator {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 20;
+            opacity: 0.5;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+        }
+
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: #000;
+            width: 0%;
+            z-index: 100;
+        }
+
+        /* Dashboard View (Hidden initially) */
+        #dashboard-ui {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 50;
+            background: #fff;
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .db-header {
+            padding: 20px 40px;
+            border-bottom: 1px solid var(--wireframe);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .db-logo {
+            font-family: 'Syncopate', sans-serif;
+            font-size: 14px;
+            letter-spacing: 0.3em;
+        }
+
+        .db-content {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            height: 100%;
+        }
+
+        .db-sidebar {
+            border-right: 1px solid var(--wireframe);
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .sidebar-item {
+            height: 12px;
+            background: var(--wireframe);
+            border-radius: 4px;
+            width: 80%;
+        }
+
+        .db-main {
+            padding: 40px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            grid-auto-rows: min-content;
+        }
+
+        .card {
+            border: 1px solid var(--wireframe);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .card-placeholder {
+            height: 60px;
+            background: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .card-title {
+            height: 10px;
+            background: var(--wireframe);
+            width: 40%;
+            border-radius: 4px;
+        }
+
+        .grain {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 200;
+            opacity: 0.04;
+            background-image: url("https://grainy-gradients.vercel.app/noise.svg");
+        }
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progress"></div>
+    <div class="grain"></div>
+
+    <div class="overlay">
+        <div class="hero-text" id="intro-text">
+            <h1>PROJEX</h1>
+            <p>The Future of Flow</p>
+        </div>
+    </div>
+
+    <div class="scroll-indicator" id="scroll-hint">Scroll to Enter</div>
+
+    <canvas id="webgl-canvas"></canvas>
+
+    <!-- Post-Zoom UI -->
+    <div id="dashboard-ui">
+        <div class="db-header">
+            <div class="db-logo">PROJEX</div>
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: #eee;"></div>
+        </div>
+        <div class="db-content">
+            <div class="db-sidebar">
+                <div class="sidebar-item" style="width: 100%;"></div>
+                <div class="sidebar-item"></div>
+                <div class="sidebar-item"></div>
+                <div class="sidebar-item"></div>
+            </div>
+            <div class="db-main">
+                <div class="card"><div class="card-title"></div><div class="card-placeholder"></div></div>
+                <div class="card"><div class="card-title"></div><div class="card-placeholder"></div></div>
+                <div class="card"><div class="card-title"></div><div class="card-placeholder"></div></div>
+                <div class="card" style="grid-column: span 2;"><div class="card-title"></div><div class="card-placeholder" style="height: 120px;"></div></div>
+                <div class="card"><div class="card-title"></div><div class="card-placeholder" style="height: 120px;"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- Basic Three.js Setup ---
+        const canvas = document.querySelector('#webgl-canvas');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xffffff);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        // Initial Top Down View
+        camera.position.set(0, 10, 0);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.5);
+        directionalLight.position.set(5, 10, 5);
+        directionalLight.castShadow = true;
+        scene.add(directionalLight);
+
+        // --- Create Laptop Model ---
+        const laptopGroup = new THREE.Group();
+        scene.add(laptopGroup);
+
+        // Ground/Desk Texture (Layer A)
+        const groundGeo = new THREE.PlaneGeometry(20, 15);
+        const groundTexture = new THREE.TextureLoader().load('file:///Users/admin/.gemini/antigravity/brain/d3a1551f-429e-4de9-a783-245b21df53ae/hero_desk_top_view_1774258486882.png');
+        const groundMat = new THREE.MeshBasicMaterial({ map: groundTexture, transparent: true, opacity: 0.8 });
+        const ground = new THREE.Mesh(groundGeo, groundMat);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.2;
+        scene.add(ground);
+
+        // Laptop Base
+        const baseMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 0.2, 3),
+            new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.1 })
+        );
+        baseMesh.castShadow = true;
+        baseMesh.receiveShadow = true;
+        laptopGroup.add(baseMesh);
+
+        // Laptop Lid / Screen Group
+        const lidGroup = new THREE.Group();
+        lidGroup.position.set(0, 0.1, -1.5);
+        laptopGroup.add(lidGroup);
+
+        const lidMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(4, 0.2, 3),
+            new THREE.MeshStandardMaterial({ color: 0xdddddd })
+        );
+        lidMesh.position.set(0, 0, 1.5);
+        lidMesh.castShadow = true;
+        lidGroup.add(lidMesh);
+
+        // Screen Texture (Layer C: Login UI)
+        const screenGeo = new THREE.PlaneGeometry(3.8, 2.8);
+        const screenTexture = new THREE.TextureLoader().load('file:///Users/admin/.gemini/antigravity/brain/d3a1551f-429e-4de9-a783-245b21df53ae/login_ui_wireframe_screen_1774258525521.png');
+        const screenMaterial = new THREE.MeshBasicMaterial({ map: screenTexture });
+        const screenPlane = new THREE.Mesh(screenGeo, screenMaterial);
+        screenPlane.rotation.x = -Math.PI / 2;
+        screenPlane.position.set(0, 0.11, 1.5);
+        lidGroup.add(screenPlane);
+
+        // --- Animations ---
+        let mouseX = 0, mouseY = 0;
+        window.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+            mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        const tl = gsap.timeline({
+            scrollTrigger: {
+                trigger: "body",
+                start: "top top",
+                end: "bottom bottom",
+                scrub: 1
+            }
+        });
+
+        // Phase 1: Camera Angle
+        tl.to(camera.position, { x: 0, y: 5, z: 8, duration: 2 }, 0);
+        tl.to(camera.rotation, { x: -0.5, duration: 2 }, 0);
+        tl.to("#intro-text", { opacity: 0, y: -50, duration: 1 }, 0);
+        tl.to("#scroll-hint", { opacity: 0, duration: 0.5 }, 0);
+
+        // Phase 2: Open Laptop Lid
+        tl.to(lidGroup.rotation, { x: Math.PI * 0.6, duration: 2 }, 1);
+
+        // Phase 3: Zoom into Screen
+        tl.to(camera.position, { x: 0, y: 1.5, z: 2.2, duration: 3 }, 3);
+        tl.to(camera.rotation, { x: -0.1, duration: 3 }, 3);
+
+        // Phase 4: Transition to Full Screen Dashboard
+        tl.to("#dashboard-ui", { 
+            autoAlpha: 1, 
+            opacity: 1,
+            pointerEvents: "all", 
+            duration: 1.5 
+        }, 5.5);
+
+        // Update Dashboard Content with Generated Image
+        document.querySelector('#dashboard-ui').innerHTML = `
+            <div style="width:100%; height:100%; background: url('file:///Users/admin/.gemini/antigravity/brain/d3a1551f-429e-4de9-a783-245b21df53ae/dashboard_wireframe_ui_screen_1774258541715.png') center/cover no-repeat;"></div>
+        `;
+
+        // Resize
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const animate = () => {
+            requestAnimationFrame(animate);
+
+            // Apply subtle mouse tilt to laptop
+            laptopGroup.rotation.y = THREE.MathUtils.lerp(laptopGroup.rotation.y, mouseX * 0.1, 0.1);
+            laptopGroup.rotation.x = THREE.MathUtils.lerp(laptopGroup.rotation.x, mouseY * 0.1, 0.1);
+
+            renderer.render(scene, camera);
+        };
+
+        animate();
+    </script>
+</body>
+</html>

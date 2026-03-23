@@ -28,3 +28,5 @@
 [2026-03-18T10:06:31.348Z] ERROR: Archiving failed | EACCES: permission denied, mkdir '/Volumes/projex pms/Tracker Master Report/IT/E551_Vedang_Dharmadhikari/2026/March/14'
 [2026-03-18T10:06:31.352Z] ERROR: Archiving failed | EACCES: permission denied, mkdir '/Volumes/projex pms/Tracker Master Report/IT/E551_Vedang_Dharmadhikari/2026/March/16'
 [2026-03-18T10:06:31.355Z] ERROR: Archiving failed | EACCES: permission denied, mkdir '/Volumes/projex pms/Tracker Master Report/IT/E551_Vedang_Dharmadhikari/2026/March/18'
+[2026-03-23T09:55:13.936Z] ERROR: Archiving failed | EACCES: permission denied, mkdir '/Volumes/Tracker Master Report/IT/E562_Koustubh_Deodhar/2026/March/23'
+[2026-03-23T11:31:39.814Z] ERROR: Archiving failed | EACCES: permission denied, mkdir '/Volumes/Tracker Master Report/IT/E544_Mandar_Tayade/2026/March/23'

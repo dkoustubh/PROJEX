@@ -2,46 +2,23 @@
 > projex@0.1.0 signal
 > node scripts/signaling-server.js
 
+node:events:496
+      throw er; // Unhandled 'error' event
+      ^
 
-  ⚡ PROJEX Real-Time Server v2.0
-  ├── Port: 5000
-  ├── Presence + Chat + Notifications + Calls
-  └── Ready for connections
+Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
+    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
+    at listenInCluster (node:net:1997:12)
+    at node:net:2206:7
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Emitted 'error' event on Server instance at:
+    at emitErrorNT (node:net:1976:8)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  code: 'EADDRINUSE',
+  errno: -48,
+  syscall: 'listen',
+  address: '0.0.0.0',
+  port: 5000
+}
 
-[ONLINE] Koustubh connected (Y5czcV5946WytHulAAAB) — 1 users online
-[ONLINE] Koustubh Deodhar connected (fuVF_1WIQb6r7Xc_AAAD) — 2 users online
-[IDLE] cmmls308p0000f9aap3o7lt8r → idle after 5min inactivity
-[IDLE] cmmltiify0000l16c5q5j98gc → idle after 5min inactivity
-[OFFLINE] Koustubh disconnected — 1 users online
-[ONLINE] Koustubh connected (nPqA2pdKyPavmdRVAAAF) — 2 users online
-[OFFLINE] Koustubh disconnected — 1 users online
-[ONLINE] Koustubh connected (uDvDeVt4cZApbaDSAAAH) — 2 users online
-[OFFLINE] Koustubh disconnected — 1 users online
-[ONLINE] Ajinkya Deshmukh connected (gSMBl8Rn9ejHkhcpAAAJ) — 2 users online
-[IDLE] cmmn6ctuj000075nzm8xjpbdc → idle after 5min inactivity
-[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
-[ONLINE] Ajinkya Deshmukh connected (f4n-cpKzmjkxNaSoAAAL) — 2 users online
-[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
-[ONLINE] Koustubh connected (lnoGJ6PxgXRW47fYAAAN) — 2 users online
-[OFFLINE] Koustubh disconnected — 1 users online
-[ONLINE] Koustubh connected (AOutOY9uD3CdLXzLAAAP) — 2 users online
-[IDLE] cmmls308p0000f9aap3o7lt8r → idle after 5min inactivity
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[OFFLINE] Koustubh Deodhar disconnected — 1 users online
-[OFFLINE] Koustubh disconnected — 0 users online
-[ONLINE] Koustubh Deodhar connected (w_hKqULrX2CYuQMsAAAR) — 1 users online
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[ONLINE] Koustubh connected (DgQR8t5hPLcBp8SwAAAT) — 2 users online
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
-[IDLE] cmmltiify0000l16c5q5j98gc → idle after 5min inactivity
-[IDLE] cmmls308p0000f9aap3o7lt8r → idle after 5min inactivity
-[OFFLINE] Koustubh disconnected — 1 users online
-[OFFLINE] Koustubh Deodhar disconnected — 0 users online
-[ONLINE] Koustubh connected (QPBVr2RKj9Jyq5KvAAAV) — 1 users online
-[ONLINE] Koustubh Deodhar connected (P8tJk1-mNy1-ELWQAAAX) — 2 users online
-[IDLE] cmmls308p0000f9aap3o7lt8r → idle after 5min inactivity
-[IDLE] cmmltiify0000l16c5q5j98gc → idle after 5min inactivity
+Node.js v22.17.0

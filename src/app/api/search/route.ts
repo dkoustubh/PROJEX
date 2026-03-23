@@ -33,7 +33,7 @@ export async function GET(req: Request) {
       url: `/dashboard?projectId=${p.id}`
     }));
 
-    // Search Users
+    // Search Users — include status, lastSeen, lastActivity
     const users = await prisma.user.findMany({
       where: {
         OR: [
@@ -43,15 +43,45 @@ export async function GET(req: Request) {
         ],
         approvalStatus: 'APPROVED'
       },
-      take: 5
+      select: {
+        id: true,
+        name: true,
+        employeeId: true,
+        department: true,
+        status: true,
+        lastSeen: true,
+        lastActivity: true,
+      },
+      take: 8
     });
-    users.forEach(u => results.push({
-      id: u.id,
-      type: 'user',
-      title: u.name || 'Unknown User',
-      subtitle: `${u.employeeId} • ${u.department}`,
-      url: `/team?userId=${u.id}`
-    }));
+    users.forEach(u => {
+      // Calculate activity status
+      const now = Date.now();
+      const lastActiveMs = new Date(u.lastActivity || u.lastSeen).getTime();
+      const diffMins = Math.round((now - lastActiveMs) / 60000);
+      let activityLabel = '';
+      if (diffMins < 2) activityLabel = 'Just now';
+      else if (diffMins < 60) activityLabel = `${diffMins} min ago`;
+      else if (diffMins < 1440) activityLabel = `${Math.round(diffMins / 60)}h ago`;
+      else activityLabel = `${Math.round(diffMins / 1440)}d ago`;
+
+      // Determine status
+      let statusColor = '#ef4444'; // offline - red
+      if (u.status === 'ONLINE') statusColor = '#22c55e'; // green
+      else if (u.status === 'IDLE' || diffMins < 15) statusColor = '#eab308'; // yellow
+
+      results.push({
+        id: u.id,
+        type: 'user',
+        title: u.name || 'Unknown User',
+        subtitle: `${u.employeeId} • ${u.department}`,
+        url: `/team?userId=${u.id}`,
+        status: u.status,
+        statusColor,
+        activityLabel,
+        dmUrl: `/chat?userId=${u.id}`,
+      });
+    });
 
     // Search Tasks
     const tasks = await prisma.task.findMany({

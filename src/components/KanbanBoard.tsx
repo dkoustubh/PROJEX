@@ -4,6 +4,7 @@ import { MessageSquare, Plus, CheckCircle, Clock, AlertTriangle, ChevronRight, X
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { getSocket } from "@/lib/socket";
+import { usePerms } from "@/context/PermissionContext";
 
 type User = { id: string; name: string | null; image: string | null; email: string | null };
 
@@ -45,6 +46,7 @@ const getNextStatus = (status: string) => {
 
 export default function KanbanBoard({ initialTasks, projectId }: { initialTasks: Task[], projectId: string }) {
   const { data: session } = useSession();
+  const { can } = usePerms();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [isAdding, setIsAdding] = useState<string | null>(null);
   const [newTaskTitle, setNewTaskTitle] = useState("");
@@ -237,26 +239,30 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                   onChange={(e) => setNewTaskDeadline(e.target.value)}
                   title="Deadline"
                 />
-                <select
-                  multiple
-                  style={{ width: "100%", height: 64, marginBottom: 8, fontSize: 12, padding: '8px', background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, outline: "none" }}
-                  value={newTaskAssignees}
-                  onChange={(e) => setNewTaskAssignees(Array.from(e.target.selectedOptions, o => o.value))}
-                  title="Select assignees (hold Ctrl/Cmd to select multiple)"
-                >
-                  {allUsers.map(u => (
-                    <option key={u.id} value={u.id}>{u.name}</option>
-                  ))}
-                </select>
+                {can('tasks', 'assignTasks') && (
+                  <select
+                    multiple
+                    style={{ width: "100%", height: 64, marginBottom: 8, fontSize: 12, padding: '8px', background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, outline: "none" }}
+                    value={newTaskAssignees}
+                    onChange={(e) => setNewTaskAssignees(Array.from(e.target.selectedOptions, o => o.value))}
+                    title="Select assignees (hold Ctrl/Cmd to select multiple)"
+                  >
+                    {allUsers.map(u => (
+                      <option key={u.id} value={u.id}>{u.name}</option>
+                    ))}
+                  </select>
+                )}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button className="btn btn-primary" style={{ padding: "4px 12px", fontSize: 11 }} onClick={() => handleAddTask(col.id)}>Save</button>
                   <button className="btn btn-ghost" style={{ padding: "4px 12px", fontSize: 11 }} onClick={() => setIsAdding(null)}>Cancel</button>
                 </div>
               </div>
             ) : (
-              <button id="tour-create-task" className="add-task-btn" onClick={() => setIsAdding(col.id)} style={{ width: "100%", padding: "10px", display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "1px dashed var(--border)", borderRadius: 12, color: "var(--muted)", fontWeight: 600, fontSize: 13, cursor: "pointer", transition: "all 0.2s", marginBottom: 16 }}>
-                <Plus size={16} /> Add new task
-              </button>
+              can('tasks', 'editTasks') && (
+                <button id="tour-create-task" className="add-task-btn" onClick={() => setIsAdding(col.id)} style={{ width: "100%", padding: "10px", display: "flex", alignItems: "center", gap: 8, background: "transparent", border: "1px dashed var(--border)", borderRadius: 12, color: "var(--muted)", fontWeight: 600, fontSize: 13, cursor: "pointer", transition: "all 0.2s", marginBottom: 16 }}>
+                  <Plus size={16} /> Add new task
+                </button>
+              )
             )}
 
             <div className="cards-list" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -334,7 +340,7 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                       </div>
                     </div>
 
-                    {task.status !== "Completed" && (
+                    {task.status !== "Completed" && can('tasks', 'editTasks') && (
                         <button onClick={(e) => { e.stopPropagation(); handleCompleteTask(task); }} style={{ width: "100%", marginTop: 12, padding: "6px", background: "var(--primary-light)", color: "var(--primary)", border: "none", borderRadius: 8, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer" }}>
                             <CheckCircle size={14} /> Mark Complete <ChevronRight size={14}/>
                         </button>

@@ -167,7 +167,24 @@ io.on("connection", (socket) => {
   });
 
   socket.on("tracker:filled", () => {
+    // 1. Broadcast to everyone to refresh status dots
     broadcast("tracker:refresh", { userId });
+
+    // 2. Also notify the department HODs globally
+    if (userDept) {
+       for (const [uid, info] of users.entries()) {
+          if (info.department === userDept && (info.role === 'HOD' || info.role === 'ADMIN')) {
+             io.to(info.socketId).emit("notification:new", {
+                id: `fill-${userId}-${Date.now()}`,
+                type: "TRACKER_FILLED",
+                message: `${userName || 'A member'} filled their daily tracker.`,
+                link: `/team?dept=${userDept}`,
+                read: false,
+                createdAt: new Date().toISOString()
+             });
+          }
+       }
+    }
   });
 
   // ═══════════════════════════════════════════════════
@@ -187,6 +204,27 @@ io.on("connection", (socket) => {
     // Broadcast to channel
     io.to(`channel:${message.channelId}`).emit("chat:message", message);
     console.log(`[CHAT] ${userId} → channel:${message.channelId}`);
+
+    // If it's a DM, also send a global notification to trigger pings/toasts
+    if (message.receiverId) {
+      console.log(`[DM] Routing from ${userId} to ${message.receiverId}`);
+      const target = users.get(message.receiverId);
+      if (target) {
+        console.log(`[DM] Found target socket: ${target.socketId} for user ${message.receiverId}`);
+        io.to(target.socketId).emit("notification:new", {
+           id: `msg-${message.id}-${Date.now()}`,
+           type: "MESSAGE",
+           message: `DM from ${userName || 'Someone'}: ${message.content.substring(0, 40)}...`,
+           link: `/chat?userId=${userId}`,
+           read: false,
+           createdAt: new Date().toISOString()
+        });
+        // Also emit a specific chat refresh in case they are already on the chat page but another tab
+        io.to(target.socketId).emit("chat:refresh", { senderId: userId });
+      } else {
+        console.log(`[DM] Target user ${message.receiverId} is OFFLINE. Notification saved to DB by API.`);
+      }
+    }
   });
 
   socket.on("chat:read", ({ channelId, messageId }) => {

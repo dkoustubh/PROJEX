@@ -9,6 +9,7 @@ import {
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getSocket } from "@/lib/socket";
+import { usePerms } from "@/context/PermissionContext";
 
 /* ─── Helpers ────────────────────────────────────────────── */
 function getInitials(name: string | null) {
@@ -159,6 +160,7 @@ function ProjectLogsModal({ projectId, onClose }: { projectId: string; onClose: 
 
 /* ─── Create Task Modal ──────────────────────────────────── */
 function CreateTaskModal({ column, projectId, isAdmin, onClose, onCreate }: { column: typeof COLUMNS[number]; projectId: string; isAdmin: boolean; onClose: () => void; onCreate: (t: Task) => void }) {
+  const { can } = usePerms();
   const [f, setF] = useState({ title: "", description: "", tags: "", deadline: "" });
   const [lead, setLead] = useState<User | null>(null);
   const [assignees, setAssignees] = useState<User[]>([]);
@@ -186,8 +188,8 @@ function CreateTaskModal({ column, projectId, isAdmin, onClose, onCreate }: { co
             <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} autoFocus style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", boxSizing: "border-box" }} /></div>
           <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DESCRIPTION</label>
             <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} rows={3} style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", resize: "none", boxSizing: "border-box" }} /></div>
-          {isAdmin && <UserPicker label="Task Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
-          <UserPicker label="Teammates" selectedUsers={assignees} onSelect={u => setAssignees([...assignees, u])} onRemove={id => setAssignees(assignees.filter(a => a.id !== id))} placeholder="Mention members..." />
+          {can('tasks', 'assignTasks') && <UserPicker label="Task Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
+          {can('tasks', 'assignTasks') && <UserPicker label="Teammates" selectedUsers={assignees} onSelect={u => setAssignees([...assignees, u])} onRemove={id => setAssignees(assignees.filter(a => a.id !== id))} placeholder="Mention members..." />}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DEADLINE</label><input type="date" value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} style={{ width: "100%", padding: "11px", border: "1px solid #e2e8f0", borderRadius: 12, boxSizing: "border-box" }} /></div>
             <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>TAGS</label><input value={f.tags} onChange={e => setF({ ...f, tags: e.target.value })} placeholder="e.g. Design" style={{ width: "100%", padding: "11px", border: "1px solid #e2e8f0", borderRadius: 12, boxSizing: "border-box" }} /></div>
@@ -203,6 +205,7 @@ function CreateTaskModal({ column, projectId, isAdmin, onClose, onCreate }: { co
 
 /* ─── Edit Task Modal ────────────────────────────────────── */
 function EditTaskModal({ task, isAdmin, onClose, onUpdated }: { task: Task; isAdmin: boolean; onClose: () => void; onUpdated: (t: Task) => void }) {
+  const { can } = usePerms();
   const [f, setF] = useState({ title: task.title, description: task.description || "", tags: task.tags || "", deadline: task.deadline ? new Date(task.deadline).toISOString().split('T')[0] : "" });
   const [lead, setLead] = useState<User | null>(task.lead);
   const [assignees, setAssignees] = useState<User[]>(task.assignees);
@@ -230,8 +233,8 @@ function EditTaskModal({ task, isAdmin, onClose, onUpdated }: { task: Task; isAd
             <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} autoFocus style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", boxSizing: "border-box" }} /></div>
           <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DESCRIPTION</label>
             <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} rows={3} style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", resize: "none", boxSizing: "border-box" }} /></div>
-          {isAdmin && <UserPicker label="Task Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
-          <UserPicker label="Teammates" selectedUsers={assignees} onSelect={u => setAssignees([...assignees, u])} onRemove={id => setAssignees(assignees.filter(a => a.id !== id))} placeholder="Mention members..." />
+          {can('tasks', 'assignTasks') && <UserPicker label="Task Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
+          {can('tasks', 'assignTasks') && <UserPicker label="Teammates" selectedUsers={assignees} onSelect={u => setAssignees([...assignees, u])} onRemove={id => setAssignees(assignees.filter(a => a.id !== id))} placeholder="Mention members..." />}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DEADLINE</label><input type="date" value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} style={{ width: "100%", padding: "11px", border: "1px solid #e2e8f0", borderRadius: 12, boxSizing: "border-box" }} /></div>
             <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>TAGS</label><input value={f.tags} onChange={e => setF({ ...f, tags: e.target.value })} placeholder="e.g. Design" style={{ width: "100%", padding: "11px", border: "1px solid #e2e8f0", borderRadius: 12, boxSizing: "border-box" }} /></div>
@@ -289,6 +292,7 @@ function TaskCard({
 }: { 
   task: Task; col: typeof COLUMNS[number]; isAdmin: boolean; onUpdate: (id: string, d: any) => void; onDelete: (id: string) => void; onShowLogs: (id: string) => void; onEditTask: (t: Task) => void; onOpenDetail: (t: Task) => void 
 }) {
+  const { can } = usePerms();
   const [hover, setHover] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const isReview = task.status === "UNDER_REVIEW";
@@ -328,8 +332,8 @@ function TaskCard({
           {task.tags ? <span style={{ background: "white", color: "#475569", fontSize: 10, fontWeight: 800, padding: "4px 12px", borderRadius: 20, border: "1px solid rgba(0,0,0,0.05)", textTransform: "uppercase" }}>{task.tags.split(",")[0]}</span> : null}
         </div>
         <div style={{ display: "flex", gap: 6, opacity: hover ? 1 : 0.4, transition: "opacity 0.2s" }}>
-          <button onClick={(e) => { e.stopPropagation(); onDelete(task.id); }} style={{ width: 28, height: 28, borderRadius: 10, border: "none", background: "#fee2e2", color: "#ef4444", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Trash2 size={13} /></button>
-          <button onClick={(e) => { e.stopPropagation(); onEditTask(task); }} style={{ width: 28, height: 28, borderRadius: 10, border: "none", background: "#f1f5f9", color: "#64748b", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><MoreVertical size={13} /></button>
+          {can('tasks', 'deleteTasks') && <button onClick={(e) => { e.stopPropagation(); onDelete(task.id); }} style={{ width: 28, height: 28, borderRadius: 10, border: "none", background: "#fee2e2", color: "#ef4444", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><Trash2 size={13} /></button>}
+          {can('tasks', 'editTasks') && <button onClick={(e) => { e.stopPropagation(); onEditTask(task); }} style={{ width: 28, height: 28, borderRadius: 10, border: "none", background: "#f1f5f9", color: "#64748b", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><MoreVertical size={13} /></button>}
         </div>
       </div>
       
@@ -566,6 +570,7 @@ function TaskDetailModal({ task, onClose, onUpdate }: { task: Task; onClose: () 
 /* ─── Main Board ─────────────────────────────────────────── */
 export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks: Task[]; projectId: string }) {
   const { data: session } = useSession();
+  const { can } = usePerms();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
   const [createCol, setCreateCol] = useState<any>(null);
   const [editTask, setEditTask] = useState<Task | null>(null);
@@ -671,7 +676,7 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
                  <span style={{ fontSize: 16, display: "flex" }}>{col.icon}</span>
                  <span style={{ fontWeight: 700, fontSize: 15, color: col.text }}>{col.label}</span>
                </div>
-               <button onClick={() => setCreateCol(col)} style={{ background: "none", border: "none", color: col.border, cursor: "pointer", display: "flex" }}><Plus size={18} /></button>
+               {can('tasks', 'editTasks') && <button onClick={() => setCreateCol(col)} style={{ background: "none", border: "none", color: col.border, cursor: "pointer", display: "flex" }}><Plus size={18} /></button>}
             </div>
 
              <div style={{ display: "flex", flexDirection: "column", gap: 16, overflowY: "auto", flex: 1, paddingRight: 4 }} className="custom-scrollbar">

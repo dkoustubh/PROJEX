@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, CheckCircle, User, IdCard, Lock, Building2, Cake } from "lucide-react";
+import { ArrowRight, CheckCircle, User, IdCard, Lock, Building2, Cake, Mail } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 
 const DEPARTMENTS = [
@@ -20,11 +20,14 @@ const DEPARTMENTS = [
   "Walter",
   "Installation & Commissioning",
   "Finance",
+  "Projects",
 ];
 
 export default function SignupPage() {
   const [name, setName] = useState("");
   const [employeeId, setEmployeeId] = useState("");
+  const [email, setEmail] = useState("");
+  const [companyEmail, setCompanyEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [department, setDepartment] = useState("");
@@ -36,7 +39,7 @@ export default function SignupPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (!name || !employeeId || !password || !department) { setError("All fields are required"); return; }
+    if (!name || !employeeId || !email || !password || !department) { setError("All fields are required"); return; }
     if (password !== confirmPassword) { setError("Passwords do not match"); return; }
     if (password.length < 6) { setError("Password must be at least 6 characters"); return; }
     setLoading(true);
@@ -44,7 +47,7 @@ export default function SignupPage() {
       const res = await fetch("/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, employeeId: employeeId.toUpperCase(), password, department, dateOfBirth }),
+        body: JSON.stringify({ name, employeeId: employeeId.toUpperCase(), email, companyEmail, password, department, dateOfBirth }),
       });
       if (!res.ok) { setError(await res.text()); return; }
       setSuccess(true);
@@ -144,6 +147,16 @@ export default function SignupPage() {
               <div className="signup-field">
                 <label><IdCard size={14} /> Employee ID</label>
                 <input type="text" placeholder="E562" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} style={{ textTransform: 'uppercase' }} required />
+              </div>
+
+              <div className="signup-field">
+                <label><Mail size={14} /> Primary Email (Personal)</label>
+                <input type="email" placeholder="koustubh@gmail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </div>
+
+              <div className="signup-field">
+                <label><Mail size={14} /> Company Email</label>
+                <input type="email" placeholder="name@ats-group.com" value={companyEmail} onChange={(e) => setCompanyEmail(e.target.value)} />
               </div>
 
               <div className="signup-field">

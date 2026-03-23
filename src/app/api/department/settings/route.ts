@@ -25,10 +25,26 @@ export async function POST(req: Request) {
     return new NextResponse("Unauthorized", { status: 401 });
   }
 
-  const { reminderEnabled, reminderTime } = await req.json();
+  const { reminderEnabled, reminderTime, forceTrigger } = await req.json();
   const dept = session.user.department;
 
   if (!dept) return new NextResponse("Department not found", { status: 400 });
+
+  if (forceTrigger) {
+    const usersInDept = await prisma.user.findMany({ where: { department: dept } });
+    if (usersInDept.length > 0) {
+      await prisma.notification.createMany({
+        data: usersInDept.map(u => ({
+          userId: u.id,
+          type: "REMINDER_ALERT",
+          message: "CRITICAL: Urgent Department Activity Reminder! Please log your Tasks instantly.",
+          link: "/tracker",
+          read: false
+        }))
+      });
+    }
+    return NextResponse.json({ success: true, dispatched: usersInDept.length });
+  }
 
   const setting = await prisma.departmentSetting.upsert({
     where: { department: dept },

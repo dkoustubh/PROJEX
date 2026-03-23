@@ -8,7 +8,7 @@ import {
   X, Hash, Users, Download, File as FileIcon, Search,
   Phone, Video, MoreVertical, Edit2, Trash2, Check, CheckCheck, Eye,
   Clock, Smile, ChevronDown, UserPlus, Globe, Monitor, ShieldCheck,
-  PhoneOff, Mic, MicOff, Volume2, User, Zap, Activity, Server
+  PhoneOff, Mic, MicOff, Volume2, User, Zap, Activity, Server, MessageSquare
 } from "lucide-react";
 import Avatar from "@/components/Avatar";
 import TeamMembersModal from "@/components/TeamMembersModal";
@@ -105,12 +105,14 @@ export default function ChatPage() {
   const [floatingDate, setFloatingDate] = useState<string | null>(null);
   const [toasts, setToasts] = useState<any[]>([]);
   const [typingUsersList, setTypingUsersList] = useState<string[]>([]);
+  const [showIntegrations, setShowIntegrations] = useState(false);
+  const [isSendingExternal, setIsSendingExternal] = useState<string | null>(null);
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const playSound = () => {
-    const audio = new Audio("/ping_sound.mp3");
+    const audio = new Audio("/notification.wav");
     audio.play().catch(() => {});
   };
 
@@ -214,15 +216,28 @@ export default function ChatPage() {
       }
     };
 
+    const handleChatRefresh = ({ senderId }: any) => {
+        if (selectedUser?.id === senderId) fetchMessages();
+    };
+
+    const handleNewSocketNotification = (notif: any) => {
+        // Just play sound and refresh message count if it's a message
+        if (notif.type === 'MESSAGE') { fetchMessages(); }
+    };
+
     socket.on("chat:message", handleNewMessage);
+    socket.on("chat:refresh", handleChatRefresh);
+    socket.on("notification:new", handleNewSocketNotification);
     socket.on("presence:list", handlePresenceList);
     socket.on("presence:update", handlePresenceUpdate);
     socket.on("typing:update", handleTypingUpdate);
 
     return () => {
       if (selectedChannel) socket.emit("chat:leave", { channelId: selectedChannel.id });
-      else if (selectedGroup) socket.emit("chat:leave", { channelId: selectedGroup.id });
+      else if (selectedGroup) socket.emit("chat:join", { channelId: selectedGroup.id });
       socket.off("chat:message", handleNewMessage);
+      socket.off("chat:refresh", handleChatRefresh);
+      socket.off("notification:new", handleNewSocketNotification);
       socket.off("presence:list", handlePresenceList);
       socket.off("presence:update", handlePresenceUpdate);
       socket.off("typing:update", handleTypingUpdate);
@@ -706,7 +721,79 @@ export default function ChatPage() {
                    )}
                   <button className="icon-btn" onClick={() => setShowMembers(true)}><Users size={18} /></button>
                   <button className="icon-btn" onClick={() => setShowSearchInput(!showSearchInput)}><Search size={18} /></button>
-                  <button className="icon-btn"><MoreVertical size={18} /></button>
+                  
+                  {/* CROSS-PLATFORM INTEGRATIONS TRAY */}
+                  <div style={{ position: "relative" }}>
+                    <button className="icon-btn" onClick={() => setShowIntegrations(!showIntegrations)}>
+                      <MoreVertical size={18} />
+                    </button>
+                    <AnimatePresence>
+                      {showIntegrations && selectedUser && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 10, scale: 0.95 }}
+                          style={{
+                            position: "absolute", top: "100%", right: 0, marginTop: 12,
+                            background: "white", border: "1px solid #E2E8F0", borderRadius: 16,
+                            boxShadow: "0 20px 40px -10px rgba(0,0,0,0.15)", width: 260,
+                            zIndex: 9999, padding: 16, display: "flex", flexDirection: "column", gap: 12
+                          }}
+                        >
+                          <div style={{ fontSize: 11, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", letterSpacing: "1px", marginBottom: 4 }}>
+                            External Alerts Bridge
+                          </div>
+
+                          {[
+                            { id: "whatsapp", label: "Send to WhatsApp", icon: <MessageSquare size={16} />, color: "#25D366" },
+                            { id: "teams", label: "Send to MS Teams", icon: <Users size={16} />, color: "#5B5FC7" },
+                            { id: "telegram", label: "Send via Telegram", icon: <Send size={16} />, color: "#0088cc" },
+                            { id: "email", label: "SMTP Urgent Email", icon: <FileText size={16} />, color: "#EA4335" }
+                          ].map(platform => (
+                            <button
+                               key={platform.id}
+                               disabled={isSendingExternal !== null || !inputText.trim()}
+                               onClick={async () => {
+                                  setIsSendingExternal(platform.id);
+                                  try {
+                                     await fetch("/api/integration/send", {
+                                         method: "POST",
+                                         headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ provider: platform.id, toUserId: selectedUser.id, message: inputText, pushAlert: true })
+                                     });
+                                     // Flash success toast locally
+                                  } catch (e) {
+                                     // Handle failure
+                                  } finally {
+                                     setIsSendingExternal(null);
+                                     setShowIntegrations(false);
+                                     setInputText(""); // Clear after sending
+                                  }
+                               }}
+                               style={{
+                                 display: "flex", alignItems: "center", gap: 12, padding: "10px 14px",
+                                 background: "#F8FAFC", border: "1px solid #F1F5F9", borderRadius: 12,
+                                 cursor: (!inputText.trim() || isSendingExternal !== null) ? "not-allowed" : "pointer",
+                                 opacity: (!inputText.trim()) ? 0.5 : 1, transition: "0.2s", color: "#0F172A", fontSize: 13, fontWeight: 700
+                               }}
+                               onMouseEnter={e => { if (inputText.trim()) { e.currentTarget.style.background = "#EFF6FF"; e.currentTarget.style.borderColor = "#BFDBFE"; } }}
+                               onMouseLeave={e => { e.currentTarget.style.background = "#F8FAFC"; e.currentTarget.style.borderColor = "#F1F5F9"; }}
+                            >
+                               <div style={{ color: platform.color, display: "flex", alignItems: "center", justifyContent: "center" }}>
+                                  {isSendingExternal === platform.id ? <div className="animate-pulse"><Activity size={16} /></div> : platform.icon}
+                               </div>
+                               {isSendingExternal === platform.id ? "Bridging payload..." : platform.label}
+                            </button>
+                          ))}
+                          {!inputText.trim() && (
+                            <div style={{ fontSize: 10, color: "var(--danger)", textAlign: "center", fontStyle: "italic", marginTop: -4 }}>
+                               Type a message below first to enable external bridging.
+                            </div>
+                          )}
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
               </div>
           </div>
         )}
