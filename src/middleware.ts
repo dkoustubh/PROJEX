@@ -28,6 +28,6 @@ export default withAuth(
 export const config = {
   // Protect all routes except auth fundamentals, public assets, and specific internal files
   matcher: [
-    "/((?!login|signup|api/auth|public|_next/static|_next/image|projexxx|favicon.ico).*)",
+    "/((?!login|signup|api/auth|api/users/search-employees|public|_next/static|_next/image|projexxx|favicon.ico).*)",
   ],
 };

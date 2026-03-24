@@ -47,6 +47,9 @@ export const PermissionProvider = ({ children }: { children: React.ReactNode }) 
 
   const can = (cat: string, key: string) => {
     if (session?.user?.role === "ADMIN") return true; 
+    // HOD should have full control over tasks, tracker and navbar summary in their department by default
+    if (session?.user?.role === "HOD" && (cat === 'tasks' || cat === 'tracker' || cat === 'navbar')) return true;
+    
     if (!perms) return true; // Default to true if not yet loaded
     return perms[cat]?.[key] !== false;
   };

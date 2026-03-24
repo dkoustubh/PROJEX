@@ -10,6 +10,7 @@ import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { getSocket } from "@/lib/socket";
 import { usePerms } from "@/context/PermissionContext";
+import UserPicker from "@/components/UserPicker";
 
 /* ─── Helpers ────────────────────────────────────────────── */
 function getInitials(name: string | null) {
@@ -70,62 +71,7 @@ const COLUMNS = [
   { id: "COMPLETED", label: "Completed", icon: <CheckCircle2 size={16} />, bg: "#F0F7FF", border: "#93C5FD", text: "#2563EB" },
 ];
 
-/* ─── User Search / Picker ───────────────────────────────── */
-function UserPicker({
-  label, onSelect, selectedUsers, onRemove, single = false, placeholder = "Search..."
-}: {
-  label: string; onSelect: (u: User) => void; selectedUsers: User[]; onRemove: (id: string) => void; single?: boolean; placeholder?: string;
-}) {
-  const [query, setQuery] = useState("");
-  const [results, setResults] = useState<User[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [open, setOpen] = useState(false);
-  const pickerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!query) { setResults([]); return; }
-    setLoading(true);
-    const timer = setTimeout(() => {
-      fetch(`/api/users?search=${query}`).then(r => r.json()).then(setResults).finally(() => setLoading(false));
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [query]);
-
-  useEffect(() => {
-    const click = (e: MouseEvent) => { if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener("mousedown", click);
-    return () => document.removeEventListener("mousedown", click);
-  }, []);
-
-  return (
-    <div style={{ position: "relative" }} ref={pickerRef}>
-      {label && <label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>{label}</label>}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: query || selectedUsers.length > 0 ? 8 : 0 }}>
-        {selectedUsers.map(u => (
-          <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 6, background: "#f1f5f9", padding: "4px 10px", borderRadius: 20, fontSize: 12, fontWeight: 600 }}>
-            {u.name || u.email}
-            <button onClick={() => onRemove(u.id)} style={{ padding: 0, background: "none", border: "none", cursor: "pointer", color: "#ef4444" }}><X size={12} /></button>
-          </div>
-        ))}
-      </div>
-      {(!single || selectedUsers.length === 0) && (
-        <input value={query} onChange={e => { setQuery(e.target.value); setOpen(true); }} placeholder={placeholder} style={{ width: "100%", padding: "10px 14px", border: "1px solid #e2e8f0", borderRadius: 10, fontSize: 13, outline: "none", boxSizing: "border-box" }} />
-      )}
-      {open && (query || loading) && (
-        <div style={{ position: "absolute", top: "100%", left: 0, right: 0, background: "white", borderRadius: 10, border: "1px solid #e2e8f0", boxShadow: "0 10px 30px rgba(0,0,0,0.1)", zIndex: 1100, marginTop: 4, overflow: "hidden" }}>
-          {loading ? <div style={{ padding: 12, textAlign: "center", color: "#64748b", fontSize: 12 }}><Loader2 size={14} className="animate-spin" /></div> :
-           results.length === 0 ? <div style={{ padding: 12, textAlign: "center", color: "#64748b", fontSize: 12 }}>No members found</div> :
-           results.map(u => (
-            <button key={u.id} onClick={() => { onSelect(u); setQuery(""); setOpen(false); }} disabled={selectedUsers.some(s => s.id === u.id)} style={{ width: "100%", padding: "10px 14px", textAlign: "left", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid #f1f5f9" }}>
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: "#4f46e5", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>{u.name?.[0].toUpperCase() || "?"}</div>
-              <div><div style={{ fontSize: 13, fontWeight: 600 }}>{u.name}</div><div style={{ fontSize: 11, color: "#64748b" }}>{u.department}</div></div>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
+// UserPicker moved to shared component
 
 /* ─── Task Log Modals ────────────────────────────────────── */
 function ProjectLogsModal({ projectId, onClose }: { projectId: string; onClose: () => void }) {
@@ -288,9 +234,9 @@ function TaskCelebration({ task, onComplete }: { task: Task; onComplete: () => v
 
 /* ─── Task Card ──────────────────────────────────────────── */
 function TaskCard({ 
-  task, col, isAdmin, onUpdate, onDelete, onShowLogs, onEditTask, onOpenDetail 
+  task, col, isAdmin, onUpdate, onDelete, onShowLogs, onEditTask, onOpenDetail, isNew 
 }: { 
-  task: Task; col: typeof COLUMNS[number]; isAdmin: boolean; onUpdate: (id: string, d: any) => void; onDelete: (id: string) => void; onShowLogs: (id: string) => void; onEditTask: (t: Task) => void; onOpenDetail: (t: Task) => void 
+  task: Task; col: typeof COLUMNS[number]; isAdmin: boolean; onUpdate: (id: string, d: any) => void; onDelete: (id: string) => void; onShowLogs: (id: string) => void; onEditTask: (t: Task) => void; onOpenDetail: (t: Task) => void; isNew?: boolean;
 }) {
   const { can } = usePerms();
   const [hover, setHover] = useState(false);
@@ -302,23 +248,36 @@ function TaskCard({
   const progressPercent = totalMilestones > 0 ? (completedMilestones / totalMilestones) * 100 : 0;
 
   return (
-    <div draggable onDragStart={e => { e.dataTransfer.setData("taskId", task.id); }} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} 
+    <motion.div 
+         draggable 
+         onDragStartCapture={(e: any) => { e.dataTransfer?.setData("taskId", task.id); }} 
+         onMouseEnter={() => setHover(true)} 
+         onMouseLeave={() => setHover(false)} 
          onClick={() => onOpenDetail(task)}
-         style={{ 
-           background: "white", 
-           border: "1px solid #f1f5f9", 
-           borderRadius: 24, 
-           padding: "24px", 
-           display: "flex", 
-           flexDirection: "column", 
-           gap: 16, 
-           cursor: "grab", 
-           transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)", 
-           transform: hover ? "translateY(-6px) scale(1.02)" : "none", 
-           boxShadow: hover ? "0 30px 60px -12px rgba(0,0,0,0.15), 0 18px 36px -18px rgba(0,0,0,0.12)" : "0 4px 12px rgba(0,0,0,0.03)", 
-           position: "relative", 
-           overflow: "hidden" 
-         }}>
+          initial={isNew ? { scale: 0.9, opacity: 0 } : false}
+          animate={isNew ? { 
+            scale: [0.9, 1.05, 1], 
+            opacity: 1,
+            boxShadow: [
+              "0 0px 0px rgba(59, 130, 246, 0)",
+              "0 0px 40px rgba(59, 130, 246, 0.4)",
+              "0 4px 12px rgba(0,0,0,0.03)"
+            ]
+          } : { scale: 1, opacity: 1 }}
+          whileHover={{ y: -6, scale: 1.02, boxShadow: "0 30px 60px -12px rgba(0,0,0,0.15)" }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          style={{ 
+            background: isNew ? "rgba(59, 130, 246, 0.05)" : "white", 
+            border: isNew ? "2px solid #3b82f6" : "1px solid #f1f5f9", 
+            borderRadius: 24, 
+            padding: "24px", 
+            display: "flex", 
+            flexDirection: "column", 
+            gap: 16, 
+            cursor: "grab", 
+            position: "relative", 
+            overflow: "hidden" 
+          }}>
       
       {/* Progress Line Background */}
       {totalMilestones > 0 && (
@@ -428,7 +387,7 @@ function TaskCard({
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -492,25 +451,44 @@ function TaskDetailModal({ task, onClose, onUpdate }: { task: Task; onClose: () 
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 1300, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={onClose}>
+    <div style={{ position: "fixed", inset: 0, zIndex: 1300, background: "rgba(10, 15, 25, 0.2)", backdropFilter: "blur(20px) saturate(160%)", display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }} onClick={onClose}>
       <motion.div 
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        style={{ background: "white", borderRadius: 28, width: "100%", maxWidth: 800, maxHeight: "90vh", display: "flex", overflow: "hidden", boxShadow: "0 25px 50px rgba(0,0,0,0.25)" }}
+        initial={{ opacity: 0, scale: 0.85, y: 50, filter: "blur(10px)" }}
+        animate={{ opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }}
+        exit={{ opacity: 0, scale: 0.85, y: 50, filter: "blur(10px)" }}
+        transition={{ type: "spring", damping: 25, stiffness: 300 }}
+        style={{ 
+            background: "rgba(255, 255, 255, 0.75)", 
+            backdropFilter: "blur(30px) saturate(200%)",
+            borderRadius: "48px", 
+            width: "100%", 
+            maxWidth: 1000, 
+            height: "85vh", 
+            display: "flex", 
+            overflow: "hidden", 
+            boxShadow: "0 40px 100px rgba(0,0,0,0.2), 0 0 0 1px rgba(255,255,255,0.4) inset",
+            border: "1px solid rgba(255,255,255,0.3)",
+            position: "relative"
+        }}
         onClick={e => e.stopPropagation()}
       >
+        <div style={{ position: "absolute", top: -100, left: -100, width: 300, height: 300, background: "rgba(59, 130, 246, 0.1)", filter: "blur(80px)", borderRadius: "50%" }} />
+        <div style={{ position: "absolute", bottom: -100, right: -100, width: 300, height: 300, background: "rgba(16, 185, 129, 0.1)", filter: "blur(80px)", borderRadius: "50%" }} />
         {/* Left: Content & Milestones */}
         <div style={{ flex: 1.2, padding: 40, overflowY: "auto", borderRight: "1px solid #f1f5f9" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 32 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 40 }}>
             <div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                 <span style={{ padding: "4px 12px", background: "#f0f7ff", color: "#3b82f6", borderRadius: 100, fontSize: 10, fontWeight: 900, textTransform: "uppercase" }}>{task.status.replace("_", " ")}</span>
-                 {task.tags && <span style={{ padding: "4px 12px", background: "#f8fafc", border: "1px solid #e2e8f0", color: "#64748b", borderRadius: 100, fontSize: 10, fontWeight: 800 }}>{task.tags}</span>}
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 16 }}>
+                 <span style={{ padding: "6px 16px", background: "white", color: "#3b82f6", borderRadius: 100, fontSize: 11, fontWeight: 900, textTransform: "uppercase", boxShadow: "0 2px 8px rgba(0,0,0,0.05)" }}>{task.status.replace("_", " ")}</span>
+                 {task.tags && <span style={{ padding: "6px 16px", background: "rgba(0,0,0,0.03)", color: "#64748b", borderRadius: 100, fontSize: 11, fontWeight: 800 }}>{task.tags}</span>}
               </div>
-              <h2 style={{ fontSize: 28, fontWeight: 900, color: "#1e293b", margin: 0, letterSpacing: "-0.02em" }}>{task.title}</h2>
+              <h2 style={{ fontSize: 36, fontWeight: 900, color: "#0f172a", margin: 0, letterSpacing: "-0.04em", lineHeight: 1.1 }}>{task.title}</h2>
             </div>
-            <button onClick={onClose} style={{ width: 40, height: 40, borderRadius: "50%", background: "#f1f5f9", border: "none", cursor: "pointer" }}><X size={20} /></button>
           </div>
+          
+          <button onClick={onClose} style={{ position: "absolute", top: 24, right: 24, width: 48, height: 48, borderRadius: 20, background: "white", border: "1px solid #e2e8f0", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 12px rgba(0,0,0,0.05)", zIndex: 10 }}>
+            <X size={20} color="#64748b" strokeWidth={3} />
+          </button>
 
           <div style={{ marginBottom: 32 }}>
             <h4 style={{ fontSize: 12, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase", marginBottom: 12 }}>Description</h4>
@@ -572,6 +550,7 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
   const { data: session } = useSession();
   const { can } = usePerms();
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [newlyAddedIds, setNewlyAddedIds] = useState<Set<string>>(new Set());
   const [createCol, setCreateCol] = useState<any>(null);
   const [editTask, setEditTask] = useState<Task | null>(null);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
@@ -598,10 +577,19 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
                         (task as any).authorId === session.user.id;
       
       if (isAssigned) {
+        setNewlyAddedIds(prev => new Set(prev).add(task.id));
         setTasks(prev => {
           if (prev.some(t => t.id === task.id)) return prev;
           return [task, ...prev];
         });
+        // Remove flash after 5s
+        setTimeout(() => {
+          setNewlyAddedIds(prev => {
+            const next = new Set(prev);
+            next.delete(task.id);
+            return next;
+          });
+        }, 5000);
       }
     });
 
@@ -683,7 +671,7 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
                {tasks
                  .filter(t => t.status === col.id)
                  .filter(t => t.title.toLowerCase().includes(filterText.toLowerCase()) || (t.description || "").toLowerCase().includes(filterText.toLowerCase()))
-                 .map(t => <TaskCard key={t.id} task={t} col={col} isAdmin={isAdmin} onUpdate={update} onDelete={id => { if (confirm("Delete?")) fetch(`/api/tasks/${id}`, { method: "DELETE" }).then(() => setTasks(tasks.filter(x => x.id !== id))); }} onShowLogs={id => alert("Feature coming soon: Per-task logs are accessible via the project-wide Logs button.")} onEditTask={setEditTask} onOpenDetail={setDetailTask} />)}
+                 .map(t => <TaskCard key={t.id} task={t} col={col} isAdmin={isAdmin} onUpdate={update} onDelete={id => { if (confirm("Delete?")) fetch(`/api/tasks/${id}`, { method: "DELETE" }).then(() => setTasks(tasks.filter(x => x.id !== id))); }} onShowLogs={id => alert("Feature coming soon: Per-task logs are accessible via the project-wide Logs button.")} onEditTask={setEditTask} onOpenDetail={setDetailTask} isNew={newlyAddedIds.has(t.id)} />)}
              </div>
 
             {/* Add Task bottom button */}

@@ -132,6 +132,13 @@ export async function POST(req: Request) {
           link: `/dashboard?filter=my-tasks`
         }))
       });
+
+      const { sendRealtimeNotification } = await import("@/lib/notifications");
+      await sendRealtimeNotification(Array.from(usersToNotify), {
+        type: "TASK_ASSIGNED",
+        message: `${user.name || 'Someone'} assigned you to task: ${title}`,
+        link: `/dashboard?filter=my-tasks`
+      });
     }
 
     // Mention Detection Logic in Description

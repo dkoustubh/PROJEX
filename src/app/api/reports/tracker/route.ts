@@ -15,9 +15,8 @@ export async function GET(req: Request) {
     const userId = searchParams.get("userId");
     const month = parseInt(searchParams.get("month") || String(new Date().getMonth()));
     const year = parseInt(searchParams.get("year") || String(new Date().getFullYear()));
-    const department = searchParams.get("dept") || session.user.department;
-
-    if (!department && !userId) return new NextResponse("Department or User ID required", { status: 400 });
+    let department = searchParams.get("dept");
+    if (session.user.role === "HOD") department = session.user.department;
 
     const startDate = new Date(year, month, 1);
     const endDate = new Date(year, month + 1, 0, 23, 59, 59, 999);
@@ -25,7 +24,7 @@ export async function GET(req: Request) {
     const trackers = await prisma.dailyTracker.findMany({
       where: {
         userId: userId || undefined,
-        user: userId ? undefined : { department },
+        user: userId ? undefined : (department ? { department } : undefined),
         date: { gte: startDate, lte: endDate }
       },
       include: {
@@ -53,9 +52,18 @@ export async function GET(req: Request) {
     
     const buffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
 
-    const fileName = userId 
-      ? `TrackerReport_${trackers[0]?.user.name || 'User'}_${month + 1}_${year}.xlsx`
-      : `TeamReport_${department || 'IT'}_${month + 1}_${year}.xlsx`;
+    const now = new Date();
+    const stamp = `${String(now.getDate()).padStart(2, '0')}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getFullYear()).slice(-2)}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`;
+    const period = `${String(month + 1).padStart(2, '0')}-${String(year).slice(-2)}`;
+    
+    let fileName = '';
+    if (userId && trackers.length > 0) {
+        const u = trackers[0].user;
+        const safeName = u.name.split(' ').join('_');
+        fileName = `${period}_${u.employeeId}_${safeName}_Download${stamp}.xlsx`;
+    } else {
+        fileName = `${period}_TEAM_${department || 'IT'}_Download${stamp}.xlsx`;
+    }
 
     return new NextResponse(buffer, {
       headers: {

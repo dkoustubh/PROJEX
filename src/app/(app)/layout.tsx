@@ -107,6 +107,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     if (!session?.user?.id) return;
     const socket = getSocket(session.user.id, session.user.name || "", (session.user as any).department || "");
 
+    // Continuous Pulse for reliability 
+    const heartbeatTimer = setInterval(() => {
+        if (socket.connected) socket.emit("presence:heartbeat");
+    }, 15000);
+
     const handleTaskAssigned = (task: any) => {
       console.log("[LAYOUT] Task assigned to me:", task.title);
       // Refresh the current route's server component data so My Tasks picks up the new task
@@ -115,6 +120,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     socket.on("task:assigned", handleTaskAssigned);
     return () => {
+      clearInterval(heartbeatTimer);
       socket.off("task:assigned", handleTaskAssigned);
     };
   }, [session?.user?.id, router]);
@@ -455,9 +461,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               {isHOD && (
                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                      {can('sidebar', 'manageProjects') && (
-                       <Tip text="Add and manage projects for your department">
+                       <Tip text="Manage enterprise-grade projects, track department contributions and consolidate work hours">
                         <Link href="/admin/projects" className={`nav-item ${pathname === '/admin/projects' ? 'active' : ''}`}>
-                          <Layout /> <span className="nav-label">Manage Projects</span>
+                          <Layout /> <span className="nav-label">Projects</span>
                         </Link>
                       </Tip>
                      )}
@@ -499,6 +505,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             {isAdmin && (
                 <>
+                  <Tip text="Manage enterprise-grade projects, track department contributions and consolidate work hours">
+                    <Link href="/admin/projects" className={`nav-item ${pathname === '/admin/projects' ? 'active' : ''}`}>
+                      <Layout /> <span className="nav-label">Projects</span>
+                    </Link>
+                  </Tip>
                   <Tip text="Upload desktop navigation logos and mobile shortcut files universally">
                     <Link href="/admin/customize" className={`nav-item ${pathname === '/admin/customize' ? 'active' : ''}`}>
                       <Settings /> <span className="nav-label">Customize Branding</span>
@@ -534,7 +545,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
             {can('sidebar', 'myTasks') && (
               <Tip text="View all tasks currently assigned to you across projects">
-                <Link href="/dashboard?filter=my-tasks" className={`nav-item ${pathname === '/dashboard' && searchParams?.get('filter') === 'my-tasks' ? 'active' : ''}`} id="tour-my-tasks">
+                <Link href="/admin/my-tasks" className={`nav-item ${pathname === '/admin/my-tasks' ? 'active' : ''}`} id="tour-my-tasks">
                   <CheckSquare /> <span className="nav-label">My Task</span>
                 </Link>
               </Tip>

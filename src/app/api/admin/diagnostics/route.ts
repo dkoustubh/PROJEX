@@ -112,7 +112,7 @@ export async function GET(req: Request) {
                     mounted = false;
                 }
 
-                const status = (networkOnline && mounted) ? "ONLINE" : "OFFLINE";
+                const status = (mounted) ? "ONLINE" : "OFFLINE";
                 resolve(NextResponse.json({ 
                     status, 
                     ip: nasIp, 

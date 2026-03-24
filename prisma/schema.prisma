@@ -11,8 +11,6 @@ model User {
   id              String         @id @default(cuid())
   name            String?
   email           String?        @unique
-  companyEmail    String?        @unique
-  phone           String?        @unique
   employeeId      String?        @unique
   emailVerified   DateTime?
   image           String?
@@ -28,6 +26,8 @@ model User {
   updatedAt       DateTime       @updatedAt
   ipAddress       String?
   macAddress      String?
+  phone           String?        @unique
+  companyEmail    String?        @unique
   accounts        Account[]
   ownedGroups     ChatGroup[]    @relation("GroupOwner")
   sentMessages    ChatMessage[]  @relation("SentMessages")
@@ -142,15 +142,16 @@ model Comment {
 }
 
 model Project {
-  id          String   @id @default(cuid())
-  name        String
-  description String?
-  ownerId     String
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  department  String?
-  owner       User     @relation(fields: [ownerId], references: [id])
-  tasks       Task[]
+  id             String   @id @default(cuid())
+  name           String
+  description    String?
+  ownerId        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  department     String?
+  onboardedDepts String   @default("[]")
+  owner          User     @relation(fields: [ownerId], references: [id])
+  tasks          Task[]
 }
 
 model Task {
@@ -356,8 +357,9 @@ model DepartmentSetting {
   department      String    @unique
   reminderEnabled Boolean   @default(false)
   reminderTime    String    @default("17:00")
+  updatedAt       DateTime  @updatedAt
   lastCronSuccess DateTime?
-  updatedAt       DateTime @updatedAt
+  hodName         String?
 }
 
 model Holiday {
@@ -382,24 +384,36 @@ model AuditLog {
 }
 
 model AccessMatrix {
-  id           String   @id @default(cuid())
-  userId       String   @unique
-  grantedBy    String
-  permissions  String   @default("{}")
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  grantedBy   String
+  permissions String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model EmailLog {
-  id            String   @id @default(cuid())
-  fromUserId    String
-  toEmail       String
-  toUserId      String?
-  toUserName    String?
-  subject       String
-  body          String?
-  category      String   @default("CUSTOM")
-  status        String   @default("SENT")
-  department    String?
-  createdAt     DateTime @default(now())
+  id         String   @id @default(cuid())
+  fromUserId String
+  toEmail    String
+  toUserId   String?
+  toUserName String?
+  subject    String
+  body       String?
+  category   String   @default("CUSTOM")
+  status     String   @default("SENT")
+  department String?
+  createdAt  DateTime @default(now())
+}
+
+model EmployeeRecord {
+  id          String   @id @default(cuid())
+  employeeId  String   @unique
+  name        String
+  department  String
+  designation String?
+  email       String?  @unique
+  phone       String?  @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PROJEX PMS • Defy Friction. Elevate Projects.</title>
+    <meta name="description" content="The enterprise-grade platform that makes project management and tracking feel effortless.">
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <!-- Scripts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/js/all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            cyan: '#06b6d4',
+                            emerald: '#10b981',
+                            cobalt: '#0f172a',
+                            slate: '#1e293b'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        :root {
+            --accent-cyan: #06b6d4;
+            --accent-emerald: #10b981;
+            --accent-cobalt: #0f172a;
+        }
+
+        body {
+            background-color: #0f172a; /* Dark theme based on Cobalt */
+            color: #ffffff;
+            overflow-x: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+
+        .font-outfit { font-family: 'Outfit', sans-serif; }
+
+        /* Custom Glassmorphism */
+        .glass {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 3D Card Perspective */
+        .perspective-1000 { perspective: 1500px; }
+
+        .card-3d {
+            transition: transform 0.1s ease-out, box-shadow 0.2s ease;
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        .card-3d:hover {
+            box-shadow: 0 45px 100px -20px rgba(6, 182, 212, 0.15);
+        }
+
+        .inner-content { transform: translateZ(50px); }
+        .inner-content-deep { transform: translateZ(80px); }
+
+        /* Parallax Layers */
+        .parallax-layer { will-change: transform; }
+
+        /* Glowing Button */
+        .btn-glow {
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            border: 1px solid rgba(6, 182, 212, 0.3);
+            overflow: hidden;
+            background: rgba(30, 41, 59, 0.8);
+        }
+
+        .btn-glow::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--accent-cyan), var(--accent-emerald));
+            opacity: 0;
+            transition: opacity 0.4s ease;
+            z-index: -1;
+        }
+
+        .btn-glow:hover {
+            color: white;
+            border-color: transparent;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 40px -10px rgba(6, 182, 212, 0.5);
+        }
+
+        .btn-glow:hover::after { opacity: 1; }
+
+        /* ThreeJS Container */
+        #canvas-container {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.6;
+        }
+
+        /* Progress Bar Animation */
+        .progress-bar {
+            width: 0;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-emerald));
+            transition: width 1.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* Scroll Driven Animations */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+
+        /* Custom Cursor Accents */
+        #cursor-follower {
+            position: fixed;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(6, 182, 212, 0.1) 0%, transparent 60%);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            transform: translate(-50%, -50%);
+            transition: transform 0.1s ease-out;
+            mix-blend-mode: screen;
+        }
+        
+        /* Grid overlay */
+        .bg-grid {
+            background-image: linear-gradient(to right, rgba(255,255,255,0.03) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+    </style>
+</head>
+<body class="bg-brand-cobalt bg-grid">
+
+    <!-- Loading Screen -->
+    <div id="loader" class="fixed inset-0 z-[10000] bg-brand-cobalt flex items-center justify-center transition-opacity duration-1000">
+        <div class="relative flex flex-col items-center">
+            <img src="./public/Projex_Logo.svg" alt="PROJEX Logo" class="h-16 w-auto mb-6 animate-pulse opacity-0 loader-logo">
+            <div class="w-48 h-1 bg-white/10 rounded-full overflow-hidden">
+                <div class="h-full bg-brand-cyan progress-loader w-0"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cursor Gradient Follower -->
+    <div id="cursor-follower"></div>
+
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-[1000] glass px-8 py-5 flex items-center justify-between transition-all duration-500 border-b border-white/5" id="main-nav">
+        <div class="flex items-center gap-4 group cursor-pointer">
+            <img src="./public/Projex_Logo.svg" alt="PROJEX" class="h-8 w-auto">
+        </div>
+
+        <div class="hidden md:flex items-center gap-10 text-sm font-semibold text-slate-300 tracking-wide">
+            <a href="#features" class="hover:text-brand-cyan transition-colors">Platform</a>
+            <a href="#features" class="hover:text-brand-cyan transition-colors">Solutions</a>
+            <a href="#analytics" class="hover:text-brand-cyan transition-colors">Analytics</a>
+            <a href="#testimonials" class="hover:text-brand-cyan transition-colors">Clients</a>
+        </div>
+
+        <div class="flex items-center gap-6">
+            <span class="text-xs font-bold text-slate-400 hidden lg:block tracking-widest uppercase">Client Login</span>
+            <a href="./login" class="px-8 py-3 rounded-full border border-brand-cyan/50 text-white font-bold text-xs uppercase tracking-widest btn-glow">Enter Web App</a>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <header class="relative min-h-screen pt-40 pb-20 overflow-hidden flex flex-col items-center justify-center px-8">
+        
+        <!-- ThreeJS Canvas Background -->
+        <div id="canvas-container"></div>
+        
+        <!-- Subtle Glows -->
+        <div class="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-brand-cyan/20 rounded-full blur-[120px] parallax-layer" data-speed="0.05" style="z-index: 1;"></div>
+        <div class="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-brand-emerald/10 rounded-full blur-[100px] parallax-layer" data-speed="0.08" style="z-index: 1;"></div>
+
+        <div class="relative z-10 text-center max-w-5xl mx-auto">
+            <div class="inline-flex items-center gap-3 px-6 py-2 rounded-full glass border border-white/10 text-[10px] font-black uppercase tracking-widest text-brand-emerald mb-10 reveal shadow-[0_0_20px_rgba(16,185,129,0.2)]" data-delay="0.2">
+                <i class="fa-solid fa-circle text-[8px] animate-pulse"></i> v2.0 Enterprise Release
+            </div>
+            
+            <h1 class="text-6xl md:text-8xl font-black font-outfit tracking-tight leading-[1] text-white mb-8 reveal" data-delay="0.4">
+                Redefining the physics of <br>
+                <span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-cyan to-brand-emerald">Project Mastery.</span>
+            </h1>
+
+            <p class="text-lg md:text-2xl text-slate-400 font-medium max-w-3xl mx-auto leading-relaxed mb-12 reveal" data-delay="0.6">
+                PROJEX PMS eliminates operational friction with real-time analytics, daily tracking, and a professional collaborative environment.
+            </p>
+
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-6 reveal" data-delay="0.8">
+                <a href="#get-started" class="px-10 py-5 bg-white text-brand-cobalt rounded-2xl font-black text-sm uppercase tracking-widest shadow-[0_10px_40px_rgba(255,255,255,0.2)] hover:scale-105 transition-transform duration-300 group">
+                    Deploy Projex <span class="ml-2 group-hover:translate-x-1 inline-block transition-transform">→</span>
+                </a>
+                <button class="flex items-center gap-4 text-sm font-black uppercase tracking-widest text-slate-300 group hover:text-white transition-colors">
+                    <div class="w-12 h-12 rounded-full border border-white/20 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                        <i class="fa-solid fa-play text-xs text-brand-cyan"></i>
+                    </div>
+                    View System Demo
+                </button>
+            </div>
+        </div>
+
+        <!-- Hero Mockup with Parallax Tilt -->
+        <div class="relative w-full max-w-[1200px] mx-auto mt-24 perspective-1000 reveal px-4" data-delay="1.0" style="z-index:10;">
+            <div class="card-3d bg-brand-slate rounded-t-[40px] shadow-[0_50px_100px_-20px_rgba(0,0,0,0.5)] border-t border-x border-white/10 p-2 pb-0 relative">
+                <div class="bg-[#0b1121] rounded-t-[32px] overflow-hidden aspect-[16/9] relative border border-white/5 flex flex-col">
+                    <!-- Dashboard Mockup Header -->
+                    <div class="h-14 bg-brand-slate/50 border-b border-white/10 flex items-center px-6">
+                        <div class="flex gap-2">
+                            <div class="w-3 h-3 rounded-full bg-red-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-yellow-500/80"></div>
+                            <div class="w-3 h-3 rounded-full bg-green-500/80"></div>
+                        </div>
+                        <div class="mx-auto flex items-center gap-3">
+                            <i class="fa-solid fa-lock text-brand-cyan text-xs"></i>
+                            <span class="text-xs font-mono text-slate-400">projex.internal/dashboard</span>
+                        </div>
+                    </div>
+                    <!-- Image content inside mockup -->
+                    <div class="flex-1 relative w-full h-full bg-brand-cobalt">
+                        <img src="./public/info1.png" alt="Projex Dashboard" class="w-full h-full object-cover object-top opacity-90 mix-blend-screen" />
+                        <!-- Gradient overly for smooth fade out at bottom if needed -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#0b1121] via-transparent to-transparent opacity-60"></div>
+                    </div>
+                </div>
+
+                <!-- Orbiting Micro UI Cards (Parallaxed) -->
+                <div class="absolute -top-12 -left-8 w-64 h-auto glass rounded-2xl border border-white/20 shadow-2xl inner-content p-4 flex flex-col parallax-layer" data-speed="0.04">
+                    <div class="text-[10px] font-bold text-brand-emerald tracking-widest uppercase mb-3"><i class="fa-solid fa-satellite-dish animate-pulse"></i> Live Analytics Node</div>
+                    <img src="./public/info2.png" alt="Analytics" class="w-full h-auto rounded-lg border border-white/10 object-cover opacity-90">
+                </div>
+                
+                <div class="absolute -bottom-10 -right-10 w-72 h-auto glass rounded-[24px] border border-white/20 shadow-2xl inner-content p-5 parallax-layer" data-speed="-0.03">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-8 h-8 rounded-full bg-brand-cyan/20 flex items-center justify-center text-brand-cyan text-xs"><i class="fa-solid fa-check-double"></i></div>
+                        <div class="text-[10px] font-bold uppercase tracking-widest text-slate-300">Task Completion</div>
+                    </div>
+                    <img src="./public/info3.png" alt="Tasks" class="w-full h-auto rounded-xl border border-white/10 opacity-90">
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Trust Bar -->
+    <section class="py-10 border-b border-white/10 relative z-20 bg-brand-slate/30 backdrop-blur-md">
+        <div class="max-w-screen-2xl mx-auto px-8 flex flex-col md:flex-row items-center justify-between gap-12">
+            <span class="text-[10px] font-black uppercase tracking-widest text-slate-500">Integrating flawlessly with enterprise stacks</span>
+            <div class="flex flex-wrap items-center justify-center gap-12 opacity-40 grayscale hover:grayscale-0 transition-all duration-700">
+                <i class="fa-brands fa-slack text-3xl hover:text-[#E01E5A]"></i>
+                <i class="fa-brands fa-jira text-3xl hover:text-[#0052CC]"></i>
+                <i class="fa-brands fa-github text-3xl hover:text-[white]"></i>
+                <i class="fa-brands fa-figma text-3xl hover:text-[#F24E1E]"></i>
+                <i class="fa-brands fa-microsoft text-3xl hover:text-[#00A4EF]"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-32 relative overflow-hidden">
+        <div class="max-w-screen-2xl mx-auto px-8 mb-24">
+            <div class="max-w-2xl">
+                <div class="text-xs font-black uppercase tracking-[0.3em] text-brand-cyan mb-6">Core Capabilities</div>
+                <h2 class="text-5xl md:text-7xl font-black font-outfit tracking-tighter text-white mb-6">An ecosystem engineered for flow.</h2>
+                <div class="w-32 h-1 bg-gradient-to-r from-brand-cyan to-brand-emerald rounded-full parallax-layer" data-speed="0.02"></div>
+            </div>
+        </div>
+
+        <div class="max-w-screen-2xl mx-auto px-8 grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+            <!-- Feature Card 1 -->
+            <div class="perspective-1000 group">
+                <div class="card-3d bg-brand-slate/40 rounded-[32px] p-8 border border-white/10 h-full relative overflow-hidden backdrop-blur-sm">
+                    <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand-cyan/10 rounded-full blur-3xl group-hover:bg-brand-cyan/20 transition-colors"></div>
+                    <div class="inner-content h-full flex flex-col">
+                        <div class="text-4xl text-brand-cyan mb-8 inner-content-deep"><i class="fa-solid fa-layer-group"></i></div>
+                        <h3 class="text-2xl font-black font-outfit tracking-tight text-white mb-4">Project Matrix</h3>
+                        <p class="text-slate-400 font-medium leading-relaxed mb-10 text-sm">Visualize multi-department workflows. From Kanban to Gantt, PROJEX adapts to your team's tactical structure natively.</p>
+                        <div class="mt-auto pt-6 border-t border-white/10">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Resource Allocation</div>
+                            <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+                                <div class="progress-bar" style="width: 100%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature Card 2 -->
+            <div class="perspective-1000 group">
+                <div class="card-3d bg-brand-slate/40 rounded-[32px] p-8 border border-white/10 h-full relative overflow-hidden backdrop-blur-sm">
+                    <div class="absolute -top-20 -right-20 w-40 h-40 bg-brand-emerald/10 rounded-full blur-3xl group-hover:bg-brand-emerald/20 transition-colors"></div>
+                    <div class="inner-content h-full flex flex-col">
+                        <div class="text-4xl text-brand-emerald mb-8 inner-content-deep"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                        <h3 class="text-2xl font-black font-outfit tracking-tight text-white mb-4">Daily Tracker Gen-Z</h3>
+                        <p class="text-slate-400 font-medium leading-relaxed mb-10 text-sm">No more micro-management. Employees log updates effortlessly, while HODs get aggregated heatmap compliance views.</p>
+                        <div class="mt-auto pt-6 border-t border-white/10">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Time Sync Latency</div>
+                            <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+                                <div class="progress-bar" style="width: 15%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Feature Card 3 -->
+            <div class="perspective-1000 group">
+                <div class="card-3d bg-brand-slate/40 rounded-[32px] p-8 border border-white/10 h-full relative overflow-hidden backdrop-blur-sm">
+                    <div class="absolute -top-20 -right-20 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl group-hover:bg-purple-500/20 transition-colors"></div>
+                    <div class="inner-content h-full flex flex-col">
+                        <div class="text-4xl text-purple-400 mb-8 inner-content-deep"><i class="fa-solid fa-chart-line"></i></div>
+                        <h3 class="text-2xl font-black font-outfit tracking-tight text-white mb-4">Real-Time Analytics</h3>
+                        <p class="text-slate-400 font-medium leading-relaxed mb-10 text-sm">Live dashboards map out efficiency orbits and departmental force matrixes to optimize output dynamically.</p>
+                        <div class="mt-auto pt-6 border-t border-white/10">
+                            <div class="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-3">Insight Generation</div>
+                            <div class="h-1 bg-white/5 rounded-full overflow-hidden">
+                                <div class="progress-bar" style="width: 85%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Analytics Showcase Section -->
+    <section id="analytics" class="py-32 relative bg-[#0b1121] border-y border-white/5 overflow-hidden">
+        <div class="max-w-screen-2xl mx-auto px-8 flex flex-col lg:flex-row items-center gap-16">
+            <div class="w-full lg:w-1/2 perspective-1000">
+                <div class="card-3d glass rounded-[32px] p-4 border border-white/10 shadow-2xl relative">
+                    <div class="absolute -inset-4 bg-brand-cyan/10 blur-[80px] rounded-full z-0 pointer-events-none"></div>
+                    <img src="./public/info6.png" alt="Analytics Display" class="w-full h-auto rounded-[24px] relative z-10 border border-white/10">
+                </div>
+            </div>
+            <div class="w-full lg:w-1/2">
+                <div class="text-[10px] font-black uppercase tracking-[0.3em] text-brand-emerald mb-6">Data Superiority</div>
+                <h2 class="text-4xl md:text-6xl font-black font-outfit tracking-tighter text-white mb-8">Decisions driven by gravity-defying metrics.</h2>
+                <p class="text-slate-400 text-lg leading-relaxed mb-10">
+                    Stop guessing. PROJEX aggregates task completion, productivity trends, and compliance tracking into a beautiful, consumable command center. With 3D data mapping and realtime node tracking.
+                </p>
+                <div class="grid grid-cols-2 gap-8 mb-10">
+                    <div>
+                        <div class="text-4xl font-black text-brand-cyan mb-2">0ms</div>
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Data Latency</div>
+                    </div>
+                    <div>
+                        <div class="text-4xl font-black text-brand-emerald mb-2">100%</div>
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-widest">Compliance Visibility</div>
+                    </div>
+                </div>
+                <a href="#demo" class="inline-flex items-center gap-2 text-brand-cyan font-bold hover:text-white transition-colors uppercase tracking-widest text-sm">
+                    Explore Analytics Module <i class="fa-solid fa-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Final CTA Section -->
+    <section class="py-40 relative bg-brand-cobalt overflow-hidden text-center flex flex-col items-center border-b border-white/5">
+        <!-- Floating Logo Icon Background -->
+        <div class="absolute inset-0 flex items-center justify-center opacity-[0.02] pointer-events-none mix-blend-screen">
+            <img src="./public/Projex_Logo.svg" alt="BG" class="w-3/4 max-w-[800px]">
+        </div>
+
+        <div class="relative z-10">
+            <div class="w-24 h-24 rounded-3xl bg-brand-slate flex items-center justify-center mx-auto mb-10 shadow-[0_0_60px_rgba(6,182,212,0.15)] border border-white/10">
+                <img src="./public/Projex_Logo.png" alt="Icon" class="w-12 h-12">
+            </div>
+            
+            <h2 class="text-5xl md:text-7xl font-black font-outfit tracking-tighter text-white mb-10">Initialize the Project Lifecycle.</h2>
+            
+            <a href="./login" class="inline-block px-14 py-6 bg-white text-brand-cobalt rounded-2xl font-black text-[13px] uppercase tracking-[0.2em] shadow-[0_20px_60px_rgba(255,255,255,0.15)] hover:scale-105 active:scale-95 transition-all duration-300 border border-transparent">
+                Deploy System Now
+            </a>
+            
+            <p class="mt-12 text-slate-500 font-bold uppercase tracking-widest text-[10px]">
+                Highly secure. Architected for speed. Zero friction guaranteed.
+            </p>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-16 bg-[#0b1121]">
+        <div class="max-w-screen-2xl mx-auto px-8 flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="flex items-center gap-3 opacity-50">
+                <img src="./public/Projex_Logo.svg" alt="PROJEX LOGO" class="h-6 w-auto grayscale">
+                <span class="text-lg font-black font-outfit tracking-tight text-white">PROJEX</span>
+            </div>
+            <span class="text-[10px] font-black uppercase tracking-[0.2em] text-slate-500">© 2026 PROJEX SYSTEMS • Engineered for Output</span>
+            <div class="flex gap-8 text-[10px] font-black uppercase tracking-widest text-slate-400">
+                <a href="#" class="hover:text-white transition-colors">Documentation</a>
+                <a href="#" class="hover:text-white transition-colors">Status</a>
+                <a href="#" class="hover:text-white transition-colors">Privacy</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Init GSAP ScrollTrigger
+        gsap.registerPlugin(ScrollTrigger);
+
+        // Three.js Particle Network Background inside hero
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            // Optional subtle fog
+            scene.fog = new THREE.FogExp2(0x0f172a, 0.002);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Particles Geometry
+            const geometry = new THREE.BufferGeometry();
+            const particlesCount = 700;
+            const posArray = new Float32Array(particlesCount * 3);
+            
+            for(let i = 0; i < particlesCount * 3; i++) {
+                // Spread particles in a wide volume
+                posArray[i] = (Math.random() - 0.5) * 15;
+            }
+            
+            geometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+            
+            // Custom Material - Cyan/Emerald points
+            const material = new THREE.PointsMaterial({
+                size: 0.02,
+                color: 0x06b6d4,
+                transparent: true,
+                opacity: 0.8,
+                blending: THREE.AdditiveBlending
+            });
+            
+            const particlesMesh = new THREE.Points(geometry, material);
+            scene.add(particlesMesh);
+
+            camera.position.z = 3;
+
+            // Mouse interaction
+            let mouseX = 0;
+            let mouseY = 0;
+            let targetX = 0;
+            let targetY = 0;
+            const windowHalfX = window.innerWidth / 2;
+            const windowHalfY = window.innerHeight / 2;
+
+            document.addEventListener('mousemove', (event) => {
+                mouseX = (event.clientX - windowHalfX);
+                mouseY = (event.clientY - windowHalfY);
+            });
+
+            // Animation Loop
+            const clock = new THREE.Clock();
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const elapsedTime = clock.getElapsedTime();
+
+                // Rotate entire system slowly
+                particlesMesh.rotation.y = elapsedTime * 0.05;
+                particlesMesh.rotation.x = elapsedTime * 0.02;
+
+                // Slowly move particles
+                const positions = particlesMesh.geometry.attributes.position.array;
+                for(let i = 1; i < particlesCount * 3; i+=3) {
+                    positions[i] += Math.sin(elapsedTime + i) * 0.002;
+                }
+                particlesMesh.geometry.attributes.position.needsUpdate = true;
+
+                // Mouse parallax
+                targetX = mouseX * 0.001;
+                targetY = mouseY * 0.001;
+                
+                particlesMesh.rotation.y += 0.05 * (targetX - particlesMesh.rotation.y);
+                particlesMesh.rotation.x += 0.05 * (targetY - particlesMesh.rotation.x);
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            // Handle Resize
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // Loader
+        window.addEventListener('load', () => {
+            gsap.to('.loader-logo', { opacity: 1, duration: 1, ease: 'power2.out' });
+            gsap.to('.progress-loader', { width: "100%", duration: 1, ease: 'power4.out' });
+            setTimeout(() => {
+                const loader = document.getElementById('loader');
+                loader.style.opacity = '0';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    initAnimations();
+                    initThreeJS();
+                }, 800);
+            }, 1200);
+        });
+
+        // 3D Tilt Effect
+        function initTilt() {
+            const cards = document.querySelectorAll('.card-3d');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', e => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    const rotateX = (y - centerY) / 25; // Less extreme tilt
+                    const rotateY = (centerX - x) / 25;
+                    
+                    card.style.transform = `rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                });
+                
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                });
+            });
+        }
+
+        // Parallax Engine
+        function initParallax() {
+            // Background Layer Parallax
+            window.addEventListener('scroll', () => {
+                const scrolled = window.pageYOffset;
+                const layers = document.querySelectorAll('.parallax-layer');
+                
+                layers.forEach(layer => {
+                    const speed = layer.getAttribute('data-speed') || 0.1;
+                    const yPos = -(scrolled * speed);
+                    layer.style.transform = `translate3d(0, ${yPos}px, 0)`;
+                });
+
+                // Sticky Nav shrinking
+                const nav = document.getElementById('main-nav');
+                if (scrolled > 50) {
+                    nav.classList.add('bg-brand-cobalt/80', 'py-3');
+                    nav.classList.remove('py-5', 'glass');
+                    nav.style.backdropFilter = 'blur(16px)';
+                } else {
+                    nav.classList.add('py-5', 'glass');
+                    nav.classList.remove('bg-brand-cobalt/80', 'py-3');
+                    nav.style.backdropFilter = '';
+                }
+            });
+        }
+
+        // Cursor Follower
+        function initCursor() {
+            const follower = document.getElementById('cursor-follower');
+            window.addEventListener('mousemove', e => {
+                // Smooth follower
+                gsap.to(follower, {
+                    x: e.clientX,
+                    y: e.clientY,
+                    duration: 0.6,
+                    ease: "power2.out"
+                });
+            });
+        }
+
+        function initAnimations() {
+            initTilt();
+            initParallax();
+            initCursor();
+
+            // Reveal scroll animations
+            gsap.utils.toArray('.reveal').forEach(el => {
+                const delay = el.getAttribute('data-delay') || 0;
+                gsap.to(el, {
+                    scrollTrigger: {
+                        trigger: el,
+                        start: 'top 85%'
+                    },
+                    opacity: 1,
+                    y: 0,
+                    duration: 1.2,
+                    delay: parseFloat(delay),
+                    ease: "power4.out"
+                });
+            });
+
+            // Progress Bar triggers
+            gsap.utils.toArray('.progress-bar').forEach(bar => {
+                gsap.to(bar, {
+                    scrollTrigger: {
+                        trigger: bar,
+                        start: 'top 95%'
+                    },
+                    width: bar.style.width,
+                    duration: 2,
+                    ease: "power3.out"
+                });
+            });
+        }
+    </script>
+</body>
+</html>

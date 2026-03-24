@@ -169,13 +169,43 @@ export default function ChatPage() {
     }
   }, [searchParams, users, groups, channels]);
 
-  // Real-time Socket Integration
+  const fetchMessages = useCallback(async () => {
+    const targetId = selectedChannel?.id || selectedUser?.id || selectedGroup?.id;
+    if (!targetId) return;
+    const query = selectedChannel ? `channelId=${selectedChannel.id}` : selectedGroup ? `groupId=${selectedGroup.id}` : `receiverId=${selectedUser?.id}`;
+    try {
+      const res = await fetch(`/api/chat/messages?${query}`);
+      if (res.ok) {
+          const data = await res.json();
+          setMessages(data);
+          
+          if (selectedUser) {
+              const unread = data.filter((m: any) => m.receiverId === session?.user?.id && !m.readAt);
+              if (unread.length > 0) {
+                  unread.forEach((m: any) => {
+                      fetch("/api/chat/messages", {
+                          method: "PATCH",
+                          body: JSON.stringify({ id: m.id, action: "READ" })
+                      });
+                  });
+              }
+          }
+      }
+    } catch (e) { console.error(e); }
+  }, [selectedChannel, selectedUser, selectedGroup, session?.user?.id]);
+
   useEffect(() => {
     if (!session?.user?.id) return;
     const socket = getSocket(session.user.id, session.user.name || "", (session.user as any).department || "");
 
+    // ─── START: Continuous Heartbeat & Active Pulse ───
+    const heartbeatTimer = setInterval(() => {
+        if (socket.connected) {
+            socket.emit("presence:heartbeat");
+        }
+    }, 15000); // 15s pulse
+
     // Join room for current selection
-    const currentTargetId = selectedChannel?.id || selectedGroup?.id;
     if (selectedChannel) socket.emit("chat:join", { channelId: selectedChannel.id });
     else if (selectedGroup) socket.emit("chat:join", { channelId: selectedGroup.id });
 
@@ -192,6 +222,8 @@ export default function ChatPage() {
           if (prev.find(m => m.id === msg.id)) return prev;
           return [...prev, msg];
         });
+        // Play sound for incoming message only if not me
+        if (msg.sender.id !== session.user.id) playSound();
       }
     };
 
@@ -222,7 +254,15 @@ export default function ChatPage() {
 
     const handleNewSocketNotification = (notif: any) => {
         // Just play sound and refresh message count if it's a message
-        if (notif.type === 'MESSAGE') { fetchMessages(); }
+        if (notif.type === 'MESSAGE') { 
+            playSound();
+            fetchMessages(); 
+        }
+    };
+
+    const handlePulse = (data: any) => {
+        console.log("[SOCKET] Pulse received:", data);
+        setIsActuallyOnline(true);
     };
 
     socket.on("chat:message", handleNewMessage);
@@ -230,9 +270,11 @@ export default function ChatPage() {
     socket.on("notification:new", handleNewSocketNotification);
     socket.on("presence:list", handlePresenceList);
     socket.on("presence:update", handlePresenceUpdate);
+    socket.on("presence:pulse", handlePulse);
     socket.on("typing:update", handleTypingUpdate);
 
     return () => {
+      clearInterval(heartbeatTimer);
       if (selectedChannel) socket.emit("chat:leave", { channelId: selectedChannel.id });
       else if (selectedGroup) socket.emit("chat:join", { channelId: selectedGroup.id });
       socket.off("chat:message", handleNewMessage);
@@ -240,32 +282,10 @@ export default function ChatPage() {
       socket.off("notification:new", handleNewSocketNotification);
       socket.off("presence:list", handlePresenceList);
       socket.off("presence:update", handlePresenceUpdate);
+      socket.off("presence:pulse", handlePulse);
       socket.off("typing:update", handleTypingUpdate);
     };
-  }, [session, selectedChannel, selectedGroup, selectedUser]);
-
-  const fetchMessages = useCallback(async () => {
-    const targetId = selectedChannel?.id || selectedUser?.id || selectedGroup?.id;
-    if (!targetId) return;
-    const query = selectedChannel ? `channelId=${selectedChannel.id}` : selectedGroup ? `groupId=${selectedGroup.id}` : `receiverId=${selectedUser?.id}`;
-    const res = await fetch(`/api/chat/messages?${query}`);
-    if (res.ok) {
-        const data = await res.json();
-        setMessages(data);
-        
-        if (selectedUser) {
-            const unread = data.filter((m: any) => m.receiverId === session?.user?.id && !m.readAt);
-            if (unread.length > 0) {
-                unread.forEach((m: any) => {
-                    fetch("/api/chat/messages", {
-                        method: "PATCH",
-                        body: JSON.stringify({ id: m.id, action: "READ" })
-                    });
-                });
-            }
-        }
-    }
-  }, [selectedChannel, selectedUser, selectedGroup, session?.user?.id]);
+  }, [session, selectedChannel, selectedGroup, selectedUser, fetchMessages, playSound]);
 
   // Fetch initial messages once on selection
   useEffect(() => {

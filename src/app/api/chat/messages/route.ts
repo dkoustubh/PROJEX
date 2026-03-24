@@ -95,6 +95,12 @@ export async function POST(req: NextRequest) {
           link: `/chat?userId=${session.user.id}`
         }
       });
+      const { sendRealtimeNotification } = await import("@/lib/notifications");
+      await sendRealtimeNotification(receiverId, {
+        type: "MESSAGE",
+        message: `DM from ${session.user.name}: ${content.substring(0, 40)}...`,
+        link: `/chat?userId=${session.user.id}`
+      });
     }
 
     return NextResponse.json(message);

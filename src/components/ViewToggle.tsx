@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Monitor, Smartphone, ChevronDown } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -8,6 +8,7 @@ export default function ViewToggle() {
   const [viewMode, setViewMode] = useState<"MOBILE" | "DESKTOP">("MOBILE");
   const [showDropdown, setShowDropdown] = useState(false);
   const [isMobileHardware, setIsMobileHardware] = useState(true);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     // Detect physical mobile/tablet devices securely. 
@@ -25,6 +26,14 @@ export default function ViewToggle() {
          setViewMode("MOBILE");
       }
     }
+
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setShowDropdown(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const applyViewMode = (mode: "MOBILE" | "DESKTOP") => {
@@ -48,7 +57,7 @@ export default function ViewToggle() {
   if (!isMobileHardware) return null;
 
   return (
-    <div style={{ position: "relative" }}>
+    <div ref={dropdownRef} style={{ position: "relative" }}>
       <button
         className="tooltip-wrap"
         onClick={() => setShowDropdown(!showDropdown)}

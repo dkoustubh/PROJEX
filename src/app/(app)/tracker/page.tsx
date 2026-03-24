@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useSession } from "next-auth/react";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { usePerms } from "@/context/PermissionContext";
 
 import { 
   Plus, Download, Clock, FileText, Calendar, Users, 
   ChevronDown, CheckCircle, AlertCircle, Send,
   X, ArrowRight, MessageSquare, List, Info, ChevronLeft, ChevronRight, Search,
-  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck, Edit2
+  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck, Edit2, BarChart3
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -40,7 +40,7 @@ const PROJECT_CODES = [
   "MB: 0024A206",
 ];
 
-const DEPARTMENTS = ["IT", "Mechanical Design", "Electrical Design", "Finance", "HR", "QUALITY", "PRODUCTION", "LOGISTICS", "ACCOUNTS", "R&D", "Projects"];
+const DEPARTMENTS = ["IT", "Mechanical Design", "Electrical Design", "Finance", "HR", "QUALITY", "PRODUCTION", "LOGISTICS", "ACCOUNTS", "R&D", "PROJECTS"];
 
 const PROJECT_TOOLTIPS: Record<string, string> = {
   "VECV: 0023A008": "Volvo Eicher Commercial Vehicles - Engine Project",
@@ -88,6 +88,7 @@ const STATUS_DOTS = {
 
 export default function DailyTrackerPage() {
   const { data: session } = useSession();
+  const router = useRouter();
   const { can } = usePerms();
   const [entries, setEntries] = useState<TrackerEntry[]>([]);
 
@@ -910,7 +911,7 @@ export default function DailyTrackerPage() {
                               </span>
                               {dayDetails?.missed?.length > 0 && (
                                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                  {can('tracker', 'sendReminders') && (
+                                  {(isAdminOrHOD || can('tracker', 'sendReminders')) && (
                                     <button 
                                       onClick={sendRemindersToAll} 
                                       disabled={isRemindingAll}
@@ -937,7 +938,7 @@ export default function DailyTrackerPage() {
                                           <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, color: "#ef4444", border: "1px solid #fecaca" }}>NF</div>
                                           <span style={{ fontSize: 13, fontWeight: 800, color: "#991b1b" }}>{u.name}</span>
                                         </div>
-                                        {can('tracker', 'sendReminders') && (
+                                        {(isAdminOrHOD || can('tracker', 'sendReminders')) && (
                                           <button 
                                             onClick={() => sendReminder(u.id, u.name, selectedDay.date)} 
                                             disabled={reminderLoading === u.id} 
@@ -1082,13 +1083,14 @@ export default function DailyTrackerPage() {
                                     fontSize: 9, 
                                     fontWeight: 900, 
                                     marginTop: 4, 
-                                    background: day.filled >= day.total ? "#15803d20" : "#b91c1c20",
-                                    color: day.filled >= day.total ? "#15803d" : "#b91c1c",
-                                    padding: "1px 4px",
-                                    borderRadius: 4,
-                                    lineHeight: 1
+                                    background: day.filled >= day.total ? "#10b98115" : "#ef444415",
+                                    color: day.filled >= day.total ? "#10b981" : "#ef4444",
+                                    padding: "2px 6px",
+                                    borderRadius: 6,
+                                    lineHeight: 1,
+                                    border: `1px solid ${day.filled >= day.total ? "#10b98120" : "#ef444420"}`
                                   }}>
-                                    {day.filled}/{day.total}
+                                    {day.filled}/{day.total} filled
                                   </div>
                                 )}
                                 {holidayTitle && <div style={{ fontSize: 5, fontWeight: 900, position: "absolute", bottom: 3, left: 0, right: 0, textAlign: "center", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", padding: "0 2px", color: "inherit", opacity: 0.9 }}>{holidayTitle.toUpperCase()}</div>}
@@ -1129,6 +1131,12 @@ export default function DailyTrackerPage() {
                             Add Holiday
                         </button>
                     )}
+                    <button 
+                        onClick={() => router.push('/admin/user-stats')} 
+                        style={{ flex: 1, padding: "14px", borderRadius: 16, border: "1.5px solid #3b82f6", color: "#3b82f6", background: "white", fontWeight: 800, cursor: "pointer", fontSize: 13, transition: "0.2s", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+                    >
+                        <BarChart3 size={16} /> Dept Overview
+                    </button>
                     <button 
                         onClick={() => selectedDay && setShowForm(true)} 
                         disabled={!selectedDay} 
@@ -1341,6 +1349,15 @@ export default function DailyTrackerPage() {
                              style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 700, outline: "none" }}
                           >
                              {[2024, 2025, 2026, 2027].map(y => <option key={y} value={y}>{y}</option>)}
+                          </select>
+
+                          <select 
+                             value={selectedDept} 
+                             onChange={(e) => { setSelectedDept(e.target.value); setTimeout(fetchTeamStats, 0); }}
+                             style={{ padding: "6px 12px", borderRadius: 8, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 700, outline: "none", background: "#f8fafc", color: "#1e293b" }}
+                          >
+                             <option value="">All Departments</option>
+                             {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
                           </select>
                           
                           <div style={{ width: 1, height: 24, background: "#e2e8f0", margin: "0 8px" }} />

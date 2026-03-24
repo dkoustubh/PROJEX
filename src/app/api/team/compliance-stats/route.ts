@@ -15,13 +15,17 @@ export async function GET(req: Request) {
     const eDateRaw = searchParams.get("endDate");
     const month = parseInt(searchParams.get("month") || String(new Date().getMonth()));
     const year = parseInt(searchParams.get("year") || String(new Date().getFullYear()));
-    let department = searchParams.get("dept") || session.user.department;
-
-    if (!department) return new NextResponse("Department focus required", { status: 400 });
+    let department = searchParams.get("dept");
+    
+    // For ADMIN, department is optional to allow "All Departments" view.
+    // For HOD, they can only view THEIR department.
+    if (session.user.role === "HOD") {
+      department = session.user.department;
+    }
 
     const users = await prisma.user.findMany({
       where: { 
-        department,
+        department: department || undefined, // undefined in prisma where clause means "don't filter by this"
         approvalStatus: "APPROVED"
       },
       select: {

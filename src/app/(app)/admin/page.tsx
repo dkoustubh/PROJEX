@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import { 
   Activity, Database, Server, RefreshCw, Zap, 
   Users, CheckCircle, XCircle, Clock, Shield,
@@ -30,6 +31,13 @@ export default function DiagnosticsPage() {
   const [refreshing, setRefreshing] = useState(false);
 
   const isAdmin = session?.user?.role === "ADMIN";
+  const router = useRouter();
+
+  useEffect(() => {
+    if (isAdmin) {
+      router.replace("/admin/user-stats");
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
     if (isAdmin) {

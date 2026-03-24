@@ -1,12 +1,13 @@
 "use client";
 
-import { MessageSquare, Plus, CheckCircle, Clock, AlertTriangle, ChevronRight, X, Send, Calendar, Users } from "lucide-react";
+import { MessageSquare, Plus, CheckCircle, Clock, AlertTriangle, ChevronRight, X, Send, Calendar, Users, Crown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { getSocket } from "@/lib/socket";
 import { usePerms } from "@/context/PermissionContext";
+import UserPicker from "@/components/UserPicker";
 
-type User = { id: string; name: string | null; image: string | null; email: string | null };
+type User = { id: string; name: string | null; image: string | null; email: string | null; department?: string | null };
 
 type TaskComment = {
   id: string;
@@ -22,6 +23,8 @@ type Task = {
   status: string;
   tags: string | null;
   assignees: User[];
+  lead?: User | null;
+  leadId?: string | null;
   createdAt: string;
   deadline: string | null;
   projectId: string;
@@ -52,17 +55,12 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskDesc, setNewTaskDesc] = useState("");
   const [newTaskDeadline, setNewTaskDeadline] = useState("");
-  const [newTaskAssignees, setNewTaskAssignees] = useState<string[]>([]);
-  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [newTaskLead, setNewTaskLead] = useState<User | null>(null);
+  const [newTaskAssignees, setNewTaskAssignees] = useState<User[]>([]);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [commentText, setCommentText] = useState("");
 
-  useEffect(() => {
-    // Load available users for assignment
-    fetch("/api/users/list").then(res => res.json()).then(data => {
-      if (Array.isArray(data)) setAllUsers(data);
-    }).catch(console.error);
-  }, []);
+  // Users list fetch removed since UserPicker handles it internally
 
   // Real-time Socket Integration
   useEffect(() => {
@@ -113,7 +111,8 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
           status,
           projectId,
           tags: "New Task",
-          assigneeIds: newTaskAssignees
+          leadId: newTaskLead?.id,
+          assigneeIds: newTaskAssignees.map(a => a.id)
         })
       });
 
@@ -131,6 +130,7 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
       setNewTaskTitle("");
       setNewTaskDesc("");
       setNewTaskDeadline("");
+      setNewTaskLead(null);
       setNewTaskAssignees([]);
       setIsAdding(null);
     }
@@ -240,17 +240,25 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                   title="Deadline"
                 />
                 {can('tasks', 'assignTasks') && (
-                  <select
-                    multiple
-                    style={{ width: "100%", height: 64, marginBottom: 8, fontSize: 12, padding: '8px', background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, outline: "none" }}
-                    value={newTaskAssignees}
-                    onChange={(e) => setNewTaskAssignees(Array.from(e.target.selectedOptions, o => o.value))}
-                    title="Select assignees (hold Ctrl/Cmd to select multiple)"
-                  >
-                    {allUsers.map(u => (
-                      <option key={u.id} value={u.id}>{u.name}</option>
-                    ))}
-                  </select>
+                  <div style={{ marginBottom: 12 }}>
+                    <UserPicker
+                      label="Task Lead (Crown Icon)"
+                      single
+                      selectedUsers={newTaskLead ? [newTaskLead] : []}
+                      onSelect={setNewTaskLead}
+                      onRemove={() => setNewTaskLead(null)}
+                      placeholder="Select Lead..."
+                    />
+                    <div style={{ marginTop: 12 }}>
+                      <UserPicker
+                        label="Teammates"
+                        selectedUsers={newTaskAssignees}
+                        onSelect={u => setNewTaskAssignees([...newTaskAssignees, u])}
+                        onRemove={id => setNewTaskAssignees(newTaskAssignees.filter(a => a.id !== id))}
+                        placeholder="Add members..."
+                      />
+                    </div>
+                  </div>
                 )}
                 <div style={{ display: "flex", gap: 8 }}>
                   <button className="btn btn-primary" style={{ padding: "4px 12px", fontSize: 11 }} onClick={() => handleAddTask(col.id)}>Save</button>
@@ -325,9 +333,19 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                     )}
 
                     <div className="task-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-                      <div className="avatar-group" style={{ display: "flex", marginLeft: 4 }}>
+                      <div className="avatar-group" style={{ display: "flex", alignItems: "center", marginLeft: 4 }}>
+                        {task.lead && (
+                          <div title={`Lead: ${task.lead.name}`} style={{ position: "relative", zIndex: 10 }}>
+                            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, #f59e0b, #d97706)", border: "2px solid var(--background)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900, boxShadow: "0 2px 5px rgba(245, 158, 11, 0.3)" }}>
+                              {task.lead.name?.[0].toUpperCase()}
+                            </div>
+                            <div style={{ position: "absolute", top: -4, right: -4, background: "white", borderRadius: "50%", width: 14, height: 14, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid #fef3c7" }}>
+                              <Crown size={10} color="#d97706" fill="#d97706" />
+                            </div>
+                          </div>
+                        )}
                         {task.assignees?.map((user) => (
-                          <div key={user.id} title={user.name || "User"} style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--primary)", border: "2px solid var(--background)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, marginLeft: -6 }}>
+                          <div key={user.id} title={user.name || "User"} style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--primary)", border: "2px solid var(--background)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, marginLeft: task.lead ? -6 : 0 }}>
                             {user.image ? <img src={user.image} alt="Avatar" style={{width: 20, height: 20, borderRadius: "50%"}} /> : user.name?.[0].toUpperCase() || user.email?.[0].toUpperCase()}
                           </div>
                         ))}

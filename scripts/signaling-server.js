@@ -22,6 +22,43 @@ const users = new Map();       // userId → { socketId, name, department, statu
 const rooms = new Map();       // roomId → Set of userIds
 const typingUsers = new Map(); // channelId → Map(userId → timeout)
 
+// Redis for cross-process notifications
+const Redis = require("ioredis");
+const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
+const redisSub = new Redis(redisUrl);
+
+redisSub.on('error', (err) => console.error('Redis Sub Error:', err));
+
+redisSub.subscribe('notifications', (err, count) => {
+  if (err) console.error('Failed to subscribe:', err);
+  else console.log(`[REDIS] Subscribed to 'notifications' channel. Count: ${count}`);
+});
+
+redisSub.on('message', (channel, message) => {
+  if (channel === 'notifications') {
+    try {
+      const data = JSON.parse(message);
+      const { userId, userIds, notification } = data;
+      
+      const sendTo = (uid, notif) => {
+        const target = users.get(uid);
+        if (target) {
+          io.to(target.socketId).emit("notification:new", notif);
+          // NEW: Also send a ping/heartbeat pulse to ensure wake-lock on some devices
+          io.to(target.socketId).emit("presence:pulse", { timestamp: Date.now() });
+          console.log(`[REDIS-NOTIF] Sent to ${uid}: ${notif.message?.slice(0, 40)}`);
+        }
+      };
+
+      if (userId) sendTo(userId, notification);
+      if (Array.isArray(userIds)) userIds.forEach(id => sendTo(id, notification));
+      
+    } catch (e) {
+      console.error('[REDIS-MSG-ERROR]', e);
+    }
+  }
+});
+
 // ───────── Helpers ─────────
 function broadcast(event, data, excludeSocketId) {
   for (const [uid, info] of users.entries()) {
@@ -219,8 +256,12 @@ io.on("connection", (socket) => {
            read: false,
            createdAt: new Date().toISOString()
         });
+        // IMPORTANT: Also emit the actual message object for real-time DM push without refresh
+        io.to(target.socketId).emit("chat:message", message);
         // Also emit a specific chat refresh in case they are already on the chat page but another tab
         io.to(target.socketId).emit("chat:refresh", { senderId: userId });
+        // Pulse heartbeat to keep connection high priority
+        io.to(target.socketId).emit("presence:pulse", { type: "DM", from: userName });
       } else {
         console.log(`[DM] Target user ${message.receiverId} is OFFLINE. Notification saved to DB by API.`);
       }

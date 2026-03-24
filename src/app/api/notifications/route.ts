@@ -37,6 +37,10 @@ export async function POST(req: Request) {
       const notification = await (prisma as any).notification.create({
         data: { type, message, link, userId }
       });
+      
+      const { sendRealtimeNotification } = await import("@/lib/notifications");
+      await sendRealtimeNotification(userId, { type, message, link, id: notification.id });
+      
       return NextResponse.json(notification);
     }
 
@@ -44,6 +48,10 @@ export async function POST(req: Request) {
       const notifications = await prisma.notification.createMany({
         data: userIds.map(uid => ({ type, message, link, userId: uid }))
       });
+      
+      const { sendRealtimeNotification } = await import("@/lib/notifications");
+      await sendRealtimeNotification(userIds, { type, message, link });
+
       return NextResponse.json({ count: notifications.count });
     }
 
@@ -66,6 +74,9 @@ export async function POST(req: Request) {
           userId: u.id
         }))
       });
+
+      const { sendRealtimeNotification } = await import("@/lib/notifications");
+      await sendRealtimeNotification(deptUsers.map(u => u.id), { type, message, link });
     }
 
     return NextResponse.json({ count: deptUsers.length });

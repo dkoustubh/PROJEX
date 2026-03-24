@@ -1,0 +1,936 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Projex PMS - The ultimate project management tool with built-in Daily Activity Tracker.">
+    <title>Projex PMS | Project Management Reimagined</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css">
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Space+Grotesk:wght@500;600&amp;display=swap');
+
+        :root {
+            --tw-color-primary: #00d4ff;
+        }
+
+        * {
+            transition-property: color, background-color, border-color, text-decoration-color, fill, stroke;
+            transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+            transition-duration: 150ms;
+        }
+
+        .tail-container * {
+            font-family: 'Inter', system_ui, sans-serif;
+        }
+
+        .logo-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        /* Parallax Container */
+        .hero-parallax {
+            perspective: 1000px;
+        }
+
+        .parallax-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            will-change: transform;
+        }
+
+        /* Floating UI mockups */
+        .floating-ui {
+            animation: float 6s ease-in-out infinite;
+            box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-30px);
+            }
+        }
+
+        /* Navbar scroll effect */
+        .navbar-scrolled {
+            background-color: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+        }
+
+        /* Section divider */
+        .section-divider {
+            background: linear-gradient(90deg, transparent, #00d4ff, transparent);
+        }
+    </style>
+</head>
+
+<body class="tail-container">
+    <!-- NAVBAR -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 bg-slate-950 border-b border-white/10">
+        <div class="max-w-screen-2xl mx-auto px-8 py-5 flex items-center justify-between">
+
+            <!-- Logo -->
+            <div class="flex items-center gap-x-3">
+                <div
+                    class="w-9 h-9 bg-cyan-400 rounded-2xl flex items-center justify-center text-slate-950 text-2xl shadow-inner">
+                    <i class="fa-solid fa-rocket"></i>
+                </div>
+                <h1 class="logo-font text-3xl font-semibold tracking-tighter text-white">Projex</h1>
+                <span class="text-cyan-400 text-xl font-medium">PMS</span>
+            </div>
+
+            <!-- Menu -->
+            <div class="hidden md:flex items-center gap-x-8 text-white font-medium">
+                <a href="#features" onclick="smoothScrollTo('features')" class="hover:text-cyan-400">Features</a>
+                <a href="#tracker" onclick="smoothScrollTo('tracker')" class="hover:text-cyan-400">Daily Tracker</a>
+                <a href="#how" onclick="smoothScrollTo('how')" class="hover:text-cyan-400">How it Works</a>
+                <a href="#testimonials" onclick="smoothScrollTo('testimonials')" class="hover:text-cyan-400">Stories</a>
+                <a href="#pricing" onclick="smoothScrollTo('pricing')" class="hover:text-cyan-400">Pricing</a>
+            </div>
+
+            <div class="flex items-center gap-x-4">
+                <button onclick="showLoginModal()"
+                    class="px-6 py-2.5 text-white font-medium hover:bg-white/10 rounded-3xl border border-white/30 flex items-center gap-x-2">
+                    <i class="fa-solid fa-arrow-right-to-bracket"></i>
+                    Log in
+                </button>
+                <button onclick="startFreeTrial()"
+                    class="px-8 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold rounded-3xl flex items-center gap-x-2 shadow-lg shadow-cyan-400/30">
+                    <i class="fa-solid fa-rocket"></i>
+                    Start Free Trial
+                </button>
+
+                <!-- Mobile menu button -->
+                <button onclick="toggleMobileMenu()" class="md:hidden text-2xl text-white">
+                    <i class="fa-solid fa-bars" id="mobile-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-950 border-t border-white/10 px-8 py-6">
+            <div class="flex flex-col gap-y-4 text-white font-medium">
+                <a href="#features" onclick="smoothScrollTo('features');toggleMobileMenu()" class="py-3">Features</a>
+                <a href="#tracker" onclick="smoothScrollTo('tracker');toggleMobileMenu()" class="py-3">Daily Activity
+                    Tracker</a>
+                <a href="#how" onclick="smoothScrollTo('how');toggleMobileMenu()" class="py-3">How it Works</a>
+                <a href="#testimonials" onclick="smoothScrollTo('testimonials');toggleMobileMenu()"
+                    class="py-3">Stories</a>
+                <a href="#pricing" onclick="smoothScrollTo('pricing');toggleMobileMenu()" class="py-3">Pricing</a>
+                <div class="pt-6 border-t border-white/10 flex flex-col gap-y-3">
+                    <button onclick="showLoginModal();toggleMobileMenu()"
+                        class="w-full py-4 border border-white/30 rounded-3xl">Log in</button>
+                    <button onclick="startFreeTrial();toggleMobileMenu()"
+                        class="w-full py-4 bg-cyan-400 text-slate-950 rounded-3xl">Start Free Trial</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO with PARALLAX -->
+    <header id="hero" class="hero-parallax relative min-h-screen flex items-center overflow-hidden bg-slate-950 pt-20">
+
+        <!-- Layer 1: Deep background gradient (slowest) -->
+        <div class="parallax-layer bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950" data-speed="0.1"></div>
+
+        <!-- Layer 2: Subtle grid pattern -->
+        <div class="parallax-layer bg-[linear-gradient(to_right,#ffffff05_1px,transparent_1px),linear-gradient(to_bottom,#ffffff05_1px,transparent_1px)] bg-[size:80px_80px]"
+            data-speed="0.25"></div>
+
+        <!-- Layer 3: Floating UI Mockups (different speeds) -->
+
+        <!-- Floating UI 1 - Kanban -->
+        <div class="parallax-layer floating-ui" data-speed="0.45"
+            style="top: 15%; left: 8%; width: 260px; z-index: 10;">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-5 text-white shadow-2xl">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="font-semibold">Website Redesign</div>
+                    <span class="text-xs px-3 py-1 bg-emerald-400 text-emerald-950 rounded-2xl">In Progress</span>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center gap-3 text-sm">
+                        <i class="fa-solid fa-check-circle text-emerald-400"></i>
+                        <div class="flex-1 h-2 bg-white/20 rounded-full">
+                            <div class="w-4/5 h-2 bg-emerald-400 rounded-full"></div>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 text-sm">
+                        <i class="fa-solid fa-circle text-amber-400"></i>
+                        <div class="flex-1">Homepage mockups</div>
+                    </div>
+                    <div class="flex items-center gap-3 text-sm">
+                        <i class="fa-solid fa-circle text-amber-400"></i>
+                        <div class="flex-1">Hero animation</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating UI 2 - Daily Activity -->
+        <div class="parallax-layer floating-ui" data-speed="0.65"
+            style="top: 28%; right: 12%; width: 240px; z-index: 20;">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-5 text-white shadow-2xl">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-cyan-400 font-medium">Today's Activity</span>
+                    <i class="fa-solid fa-fire text-orange-400"></i>
+                </div>
+                <div class="text-5xl font-semibold mb-1">7.4 hrs</div>
+                <div class="text-sm text-white/70">+2.1 hrs from yesterday</div>
+                <div class="mt-6 h-2 bg-white/10 rounded-3xl relative">
+                    <div
+                        class="absolute left-0 top-0 h-2 w-[85%] bg-gradient-to-r from-cyan-400 to-violet-400 rounded-3xl">
+                    </div>
+                </div>
+                <div class="flex justify-between text-xs mt-2 text-white/60">
+                    <div>Tasks done: 12</div>
+                    <div>Meetings: 3</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating UI 3 - Gantt snippet -->
+        <div class="parallax-layer floating-ui" data-speed="0.35"
+            style="bottom: 22%; left: 18%; width: 280px; z-index: 15;">
+            <div class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl p-5 text-white shadow-2xl">
+                <div class="font-semibold mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-gantt"></i>
+                    Q2 Roadmap
+                </div>
+                <div class="flex gap-px text-[10px] bg-white/10 rounded-2xl p-1">
+                    <div class="flex-1 h-8 bg-violet-400 rounded-l-2xl"></div>
+                    <div class="flex-1 h-8 bg-cyan-400"></div>
+                    <div class="flex-1 h-8 bg-amber-400"></div>
+                    <div class="flex-1 h-8 bg-emerald-400 rounded-r-2xl"></div>
+                </div>
+                <div class="text-xs flex justify-between mt-2 text-white/70">
+                    <div>Week 1</div>
+                    <div>Week 4</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating UI 4 - Team avatar stack -->
+        <div class="parallax-layer floating-ui" data-speed="0.55"
+            style="top: 58%; left: 65%; width: 210px; z-index: 25;">
+            <div
+                class="bg-white/10 backdrop-blur-xl border border-white/20 rounded-3xl px-6 py-4 text-white shadow-2xl flex items-center">
+                <div class="flex -space-x-4">
+                    <div
+                        class="w-9 h-9 bg-pink-400 rounded-2xl flex items-center justify-center ring-2 ring-slate-950 text-sm">
+                        👩‍💻</div>
+                    <div
+                        class="w-9 h-9 bg-blue-400 rounded-2xl flex items-center justify-center ring-2 ring-slate-950 text-sm">
+                        🧔</div>
+                    <div
+                        class="w-9 h-9 bg-emerald-400 rounded-2xl flex items-center justify-center ring-2 ring-slate-950 text-sm">
+                        👨‍🚀</div>
+                </div>
+                <div class="ml-6">
+                    <div class="text-sm font-medium">Team online</div>
+                    <div class="text-xs text-cyan-400">8 members • 3 in calls</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="relative z-30 max-w-screen-2xl mx-auto px-8 grid md:grid-cols-12 gap-12 items-center h-screen">
+            <div class="md:col-span-7">
+                <div
+                    class="inline-flex items-center gap-x-2 bg-white/10 text-cyan-300 text-sm font-medium px-5 h-9 rounded-3xl mb-6 backdrop-blur-md">
+                    <div class="w-2 h-2 bg-cyan-400 rounded-full animate-pulse"></div>
+                    NEW: AI-Powered Daily Insights
+                </div>
+
+                <h1 class="text-6xl md:text-7xl font-semibold leading-none tracking-[-2px] text-white logo-font">
+                    Projects that<br>actually get done.
+                </h1>
+
+                <p class="mt-6 text-2xl text-white/80 max-w-xl">
+                    Projex PMS gives you powerful project management + a real-time
+                    <span class="text-cyan-400 font-semibold">Daily Activity Tracker</span>
+                    that turns chaos into clarity.
+                </p>
+
+                <div class="mt-10 flex flex-wrap items-center gap-4">
+                    <button onclick="startFreeTrial()"
+                        class="px-10 py-6 bg-white text-slate-950 hover:scale-105 text-xl font-semibold rounded-3xl flex items-center gap-x-3 shadow-2xl shadow-cyan-500/20">
+                        <i class="fa-solid fa-rocket"></i>
+                        Get started — 14 days free
+                    </button>
+
+                    <button onclick="watchDemo()"
+                        class="px-8 py-6 border border-white/30 hover:border-white/60 text-white text-xl font-medium rounded-3xl flex items-center gap-x-3">
+                        <i class="fa-solid fa-play-circle"></i>
+                        Watch 2-min demo
+                    </button>
+
+                    <div class="ml-4 text-white/60 text-sm flex items-center gap-x-6">
+                        <div class="flex -space-x-4">
+                            <div class="text-3xl">⭐️</div>
+                            <div class="text-3xl">⭐️</div>
+                            <div class="text-3xl">⭐️</div>
+                        </div>
+                        <div>
+                            Trusted by<br>
+                            <span class="font-semibold text-white">4,892 teams</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Trust logos -->
+                <div class="mt-16 flex items-center gap-x-8 text-white/40 text-2xl">
+                    <i class="fa-brands fa-slack"></i>
+                    <i class="fa-brands fa-notion"></i>
+                    <i class="fa-brands fa-figma"></i>
+                    <i class="fa-brands fa-github"></i>
+                    <i class="fa-brands fa-zoom"></i>
+                    <span class="text-sm font-medium">+ 27 more integrations</span>
+                </div>
+            </div>
+
+            <!-- Right side visual -->
+            <div class="md:col-span-5 hidden lg:flex justify-end relative">
+                <div
+                    class="bg-gradient-to-br from-cyan-400/10 to-violet-400/10 w-96 h-96 rounded-[4rem] flex items-center justify-center border border-white/10 backdrop-blur-3xl shadow-2xl">
+                    <div class="text-center">
+                        <div class="text-8xl mb-6">📊</div>
+                        <div class="text-cyan-300 text-xl font-medium">Live dashboard</div>
+                        <div class="text-white/80">Your projects. Your team.<br>Real-time activity.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll indicator -->
+        <div class="absolute bottom-10 left-1/2 hidden md:flex flex-col items-center text-white/40 text-xs font-medium">
+            <div>SCROLL FOR PARALLAX MAGIC</div>
+            <i class="fa-solid fa-chevron-down animate-bounce mt-2"></i>
+        </div>
+    </header>
+
+    <!-- FEATURES -->
+    <section id="features" class="max-w-screen-2xl mx-auto px-8 py-24">
+        <div class="text-center mb-16">
+            <span class="px-4 py-2 bg-cyan-100 text-cyan-700 text-sm font-semibold rounded-3xl">POWERFUL FEATURES</span>
+            <h2 class="text-5xl font-semibold text-slate-900 mt-4">Everything your team needs.<br>Nothing you don’t.
+            </h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8">
+            <!-- Feature 1 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-list-check text-5xl text-cyan-400 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">Smart Task Management</h3>
+                <p class="text-slate-600">Kanban, Gantt, list &amp; calendar views. Drag &amp; drop tasks, subtasks,
+                    dependencies and recurring work.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+
+            <!-- Feature 2 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-users-rectangle text-5xl text-violet-500 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">Real-time Collaboration</h3>
+                <p class="text-slate-600">Mention teammates, live comments, @notifications, shared files, and video
+                    calls directly inside tasks.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+
+            <!-- Feature 3 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-chart-line text-5xl text-emerald-500 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">Advanced Analytics</h3>
+                <p class="text-slate-600">Project health scores, burndown charts, workload balancing, and custom reports
+                    exported in one click.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+
+            <!-- Feature 4 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-clock text-5xl text-amber-500 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">Time Tracking &amp; Billing</h3>
+                <p class="text-slate-600">Automatic time logs, client invoicing, and budget alerts.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+
+            <!-- Feature 5 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-mobile-screen-button text-5xl text-rose-500 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">Mobile-First App</h3>
+                <p class="text-slate-600">iOS &amp; Android apps with offline mode. Log activity, approve tasks, and get
+                    push notifications on the go.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+
+            <!-- Feature 6 -->
+            <div class="group bg-white border border-slate-100 hover:border-cyan-400 rounded-3xl p-8 hover:shadow-2xl">
+                <i class="fa-solid fa-brain text-5xl text-indigo-500 mb-6"></i>
+                <h3 class="text-2xl font-semibold mb-2">AI Assistant</h3>
+                <p class="text-slate-600">Auto-summarize meetings, suggest deadlines, generate reports, and predict
+                    project delays.</p>
+                <div class="mt-8 text-cyan-400 flex items-center gap-2 group-hover:gap-3">
+                    See it in action <i class="fa-solid fa-arrow-right"></i>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DAILY ACTIVITY TRACKER (Dedicated Section) -->
+    <section id="tracker" class="bg-slate-950 text-white py-24 relative overflow-hidden">
+        <div class="max-w-screen-2xl mx-auto px-8">
+            <div class="grid md:grid-cols-12 gap-16 items-center">
+                <div class="md:col-span-7">
+                    <div
+                        class="inline-flex px-4 h-9 bg-white/10 text-cyan-400 rounded-3xl items-center text-sm font-medium mb-6">
+                        🔥 DAILY ACTIVITY TRACKER
+                    </div>
+                    <h2 class="text-5xl font-semibold leading-tight">Know exactly what your team did today.</h2>
+                    <p class="mt-6 text-xl text-white/70 max-w-md">No more guesswork. Automatic time capture, activity
+                        logs, screenshots (optional), and AI-generated daily summaries.</p>
+
+                    <div class="mt-12 grid grid-cols-2 gap-6">
+                        <div class="bg-white/5 border border-white/10 rounded-3xl p-6">
+                            <div class="flex justify-between"><span class="font-medium">Team Average</span><span
+                                    class="text-emerald-400">↑ 18%</span></div>
+                            <div class="text-6xl font-semibold mt-2 mb-6">6.8 hrs</div>
+                            <div class="flex items-center gap-4 text-sm">
+                                <div class="flex-1 h-3 bg-white/10 rounded-full">
+                                    <div class="bg-emerald-400 w-3/4 h-3 rounded-full"></div>
+                                </div>
+                                <span>Productive time</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-white/5 border border-white/10 rounded-3xl p-6 flex flex-col justify-between">
+                            <div>Top performer today</div>
+                            <div class="flex items-center gap-x-4">
+                                <div class="text-6xl">🏆</div>
+                                <div>
+                                    <div class="font-medium">Sarah Chen</div>
+                                    <div class="text-cyan-400">Completed 19 tasks • 9.2 hrs logged</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="startFreeTrial()"
+                        class="mt-10 px-8 py-4 bg-cyan-400 text-slate-950 rounded-3xl font-semibold flex items-center gap-x-3">
+                        Try the Daily Tracker live <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+
+                <!-- Mock Tracker UI -->
+                <div class="md:col-span-5">
+                    <div class="bg-slate-900 rounded-3xl p-2 shadow-2xl border border-white/10">
+                        <div class="bg-slate-800 rounded-3xl p-8">
+                            <div class="flex justify-between items-center mb-8">
+                                <div class="text-lg font-semibold">March 24, 2026 — Daily Log</div>
+                                <div class="px-5 py-1 bg-emerald-400 text-emerald-950 rounded-3xl text-sm font-medium">
+                                    8:42 AM — Live</div>
+                            </div>
+
+                            <div class="space-y-6">
+                                <!-- Activity row 1 -->
+                                <div class="flex gap-4 items-start">
+                                    <div
+                                        class="w-9 h-9 bg-cyan-400/10 rounded-2xl flex items-center justify-center text-cyan-400 text-xl">
+                                        📧</div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium">Answered client emails</span>
+                                            <span class="text-white/60 text-sm">1h 12m</span>
+                                        </div>
+                                        <div class="text-white/50 text-sm">Project: Website Redesign • Client: Acme Corp
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Activity row 2 -->
+                                <div class="flex gap-4 items-start">
+                                    <div
+                                        class="w-9 h-9 bg-violet-400/10 rounded-2xl flex items-center justify-center text-violet-400 text-xl">
+                                        🧩</div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium">Completed Kanban sprint planning</span>
+                                            <span class="text-white/60 text-sm">2h 40m</span>
+                                        </div>
+                                        <div class="text-white/50 text-sm">Team: Design Squad</div>
+                                    </div>
+                                </div>
+
+                                <!-- Activity row 3 -->
+                                <div class="flex gap-4 items-start">
+                                    <div
+                                        class="w-9 h-9 bg-amber-400/10 rounded-2xl flex items-center justify-center text-amber-400 text-xl">
+                                        📞</div>
+                                    <div class="flex-1">
+                                        <div class="flex justify-between">
+                                            <span class="font-medium">Stakeholder sync call</span>
+                                            <span class="text-white/60 text-sm">45m</span>
+                                        </div>
+                                        <div class="text-white/50 text-sm">Outcome: Approved scope change</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                class="mt-8 pt-8 border-t border-white/10 text-xs uppercase flex justify-between text-white/40">
+                                <div>AI Summary:</div>
+                                <div class="text-emerald-400">Highly productive day • On track for deadline</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how" class="max-w-screen-2xl mx-auto px-8 py-24 bg-white">
+        <div class="text-center mb-16">
+            <span class="px-6 py-2 bg-slate-100 text-slate-700 rounded-3xl text-sm font-semibold">3 STEPS TO
+                CLARITY</span>
+            <h2 class="text-5xl font-semibold mt-4 text-slate-900">From chaos to control in seconds</h2>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8">
+            <div class="text-center">
+                <div
+                    class="mx-auto w-16 h-16 bg-cyan-100 text-cyan-500 rounded-3xl flex items-center justify-center text-3xl mb-6">
+                    1️⃣</div>
+                <h3 class="text-2xl font-semibold mb-3">Create a Project</h3>
+                <p class="text-slate-600">Import from Excel, Asana, Jira or start from scratch. Instantly get a
+                    beautiful dashboard.</p>
+            </div>
+            <div class="text-center">
+                <div
+                    class="mx-auto w-16 h-16 bg-cyan-100 text-cyan-500 rounded-3xl flex items-center justify-center text-3xl mb-6">
+                    2️⃣</div>
+                <h3 class="text-2xl font-semibold mb-3">Invite your team</h3>
+                <p class="text-slate-600">They log in and start tracking activity instantly. Automatic daily logs begin
+                    immediately.</p>
+            </div>
+            <div class="text-center">
+                <div
+                    class="mx-auto w-16 h-16 bg-cyan-100 text-cyan-500 rounded-3xl flex items-center justify-center text-3xl mb-6">
+                    3️⃣</div>
+                <h3 class="text-2xl font-semibold mb-3">Watch progress unfold</h3>
+                <p class="text-slate-600">Real-time updates, daily summaries, and predictive insights keep everyone
+                    aligned.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- TESTIMONIALS -->
+    <section id="testimonials" class="bg-slate-950 py-24 text-white">
+        <div class="max-w-screen-2xl mx-auto px-8">
+            <h2 class="text-center text-5xl font-semibold mb-12">Teams love Projex PMS</h2>
+
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+                    <div class="flex mb-6">
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                    </div>
+                    <p class="text-lg">"The Daily Activity Tracker is a game-changer. I finally know where every hour
+                        goes without micromanaging."</p>
+                    <div class="mt-8 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-orange-300 rounded-2xl flex items-center justify-center">🧑‍💼</div>
+                        <div>
+                            <div class="font-semibold">Priya Sharma</div>
+                            <div class="text-cyan-400 text-sm">Founder, Stellar Design • Pune</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+                    <div class="flex mb-6">
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                    </div>
+                    <p class="text-lg">"We cut our weekly status meetings by 70%. Everyone just looks at the live
+                        dashboard now."</p>
+                    <div class="mt-8 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-blue-300 rounded-2xl flex items-center justify-center">👨‍💻</div>
+                        <div>
+                            <div class="font-semibold">Rahul Menon</div>
+                            <div class="text-cyan-400 text-sm">CTO, Nexlify Technologies</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white/10 backdrop-blur-xl rounded-3xl p-8">
+                    <div class="flex mb-6">
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                        <i class="fa-solid fa-star text-amber-400"></i>
+                    </div>
+                    <p class="text-lg">"The parallax dashboard is stunning, but the real magic is how easy it is to
+                        track daily activity without extra tools."</p>
+                    <div class="mt-8 flex items-center gap-3">
+                        <div class="w-10 h-10 bg-purple-300 rounded-2xl flex items-center justify-center">👩🏻‍💼</div>
+                        <div>
+                            <div class="font-semibold">Anika Patel</div>
+                            <div class="text-cyan-400 text-sm">Head of Projects, Verve Labs</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="max-w-screen-2xl mx-auto px-8 py-24">
+        <div class="text-center mb-16">
+            <h2 class="text-5xl font-semibold">Simple pricing for teams of all sizes</h2>
+            <p class="mt-3 text-xl text-slate-600">14-day free trial. No credit card required.</p>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+            <!-- Starter -->
+            <div class="border border-slate-200 rounded-3xl p-8">
+                <div class="text-xl font-medium">Starter</div>
+                <div class="text-7xl font-semibold my-6">$9<span
+                        class="text-base font-normal text-slate-400">/user/mo</span></div>
+                <ul class="space-y-4 mb-10 text-slate-700">
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Unlimited
+                        projects</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Basic Daily
+                        Activity Tracker</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Kanban + List
+                        views</li>
+                    <li class="flex items-center gap-2 text-slate-400"><i class="fa-solid fa-xmark"></i> No AI insights
+                    </li>
+                </ul>
+                <button onclick="startFreeTrial()"
+                    class="w-full py-5 border border-slate-300 rounded-3xl font-semibold">Get started free</button>
+            </div>
+
+            <!-- Pro (most popular) -->
+            <div class="border-2 border-cyan-400 rounded-3xl p-8 relative -mt-3 shadow-2xl">
+                <div class="absolute -top-3 right-8 bg-cyan-400 text-slate-950 px-6 py-1 rounded-3xl text-xs font-bold">
+                    MOST POPULAR</div>
+                <div class="text-xl font-medium">Pro</div>
+                <div class="text-7xl font-semibold my-6">$19<span
+                        class="text-base font-normal text-slate-400">/user/mo</span></div>
+                <ul class="space-y-4 mb-10 text-slate-700">
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Everything in
+                        Starter</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Full Daily
+                        Activity Tracker + AI summaries</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Gantt, time
+                        tracking, reports</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Unlimited
+                        storage &amp; integrations</li>
+                </ul>
+                <button onclick="startFreeTrial()"
+                    class="w-full py-5 bg-cyan-400 hover:bg-cyan-300 text-slate-950 rounded-3xl font-semibold">Start
+                    14-day Pro trial</button>
+            </div>
+
+            <!-- Enterprise -->
+            <div class="border border-slate-200 rounded-3xl p-8">
+                <div class="text-xl font-medium">Enterprise</div>
+                <div class="text-7xl font-semibold my-6">Custom</div>
+                <ul class="space-y-4 mb-10 text-slate-700">
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Everything in
+                        Pro</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Dedicated
+                        success manager</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> SSO, custom
+                        permissions &amp; audit logs</li>
+                    <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> On-premise
+                        option available</li>
+                </ul>
+                <button onclick="contactSales()"
+                    class="w-full py-5 border border-slate-300 rounded-3xl font-semibold">Talk to sales</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <div class="bg-gradient-to-r from-cyan-400 to-violet-500 py-16 text-slate-950">
+        <div class="max-w-screen-2xl mx-auto px-8 text-center">
+            <h2 class="text-5xl font-semibold">Ready to make your projects unstoppable?</h2>
+            <p class="mt-4 text-2xl">Join 4,892 teams already using Projex PMS + Daily Activity Tracker.</p>
+            <button onclick="startFreeTrial()"
+                class="mt-8 px-16 py-7 text-2xl bg-slate-950 text-white rounded-3xl flex items-center gap-x-4 mx-auto">
+                Start your free trial today
+                <i class="fa-solid fa-arrow-right"></i>
+            </button>
+            <div class="text-xs mt-6 opacity-75">Cancel anytime • Instant setup • No credit card needed</div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-950 text-white/70 py-16">
+        <div class="max-w-screen-2xl mx-auto px-8 grid grid-cols-2 md:grid-cols-5 gap-y-10">
+            <div>
+                <div class="flex items-center gap-x-3 mb-6">
+                    <div
+                        class="w-9 h-9 bg-cyan-400 rounded-2xl flex items-center justify-center text-slate-950 text-2xl">
+                        <i class="fa-solid fa-rocket"></i>
+                    </div>
+                    <h1 class="logo-font text-3xl font-semibold tracking-tighter text-white">Projex</h1>
+                    <span class="text-cyan-400">PMS</span>
+                </div>
+                <p class="text-sm">Modern project management with the most intuitive daily activity tracker on the
+                    planet.</p>
+                <div class="flex gap-x-4 mt-8">
+                    <i class="fa-brands fa-x-twitter"></i>
+                    <i class="fa-brands fa-linkedin"></i>
+                    <i class="fa-brands fa-youtube"></i>
+                </div>
+            </div>
+            <div>
+                <div class="font-medium text-white mb-4">Product</div>
+                <ul class="space-y-2 text-sm">
+                    <li>Features</li>
+                    <li>Daily Tracker</li>
+                    <li>Pricing</li>
+                    <li>Integrations</li>
+                </ul>
+            </div>
+            <div>
+                <div class="font-medium text-white mb-4">Company</div>
+                <ul class="space-y-2 text-sm">
+                    <li>About us</li>
+                    <li>Blog</li>
+                    <li>Careers</li>
+                    <li>Contact</li>
+                </ul>
+            </div>
+            <div>
+                <div class="font-medium text-white mb-4">Resources</div>
+                <ul class="space-y-2 text-sm">
+                    <li>Help Center</li>
+                    <li>Community</li>
+                    <li>What's new</li>
+                    <li>Template gallery</li>
+                </ul>
+            </div>
+            <div>
+                <div class="font-medium text-white mb-4">Legal</div>
+                <ul class="space-y-2 text-sm">
+                    <li>Privacy</li>
+                    <li>Terms</li>
+                    <li>Security</li>
+                </ul>
+                <div class="mt-8 text-xs">Made with ❤️ in India for teams everywhere</div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Login Modal -->
+    <div onclick="if(event.target.id === 'login-modal')hideLoginModal()" id="login-modal"
+        class="hidden fixed inset-0 bg-black/70 z-[9999] flex items-center justify-center">
+        <div onclick="event.stopImmediatePropagation()"
+            class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 text-slate-900">
+            <h3 class="text-3xl font-semibold mb-8">Welcome back to Projex</h3>
+            <button class="w-full py-4 border flex items-center justify-center gap-3 rounded-3xl mb-4">
+                <i class="fa-brands fa-google"></i>
+                Continue with Google
+            </button>
+            <div class="text-center text-sm text-slate-400 my-4">or sign in with email</div>
+            <input type="email" placeholder="you@company.com"
+                class="w-full border rounded-3xl px-6 py-5 mb-3 focus:outline-none focus:border-cyan-400">
+            <input type="password" placeholder="Password"
+                class="w-full border rounded-3xl px-6 py-5 mb-6 focus:outline-none focus:border-cyan-400">
+            <button onclick="fakeLogin()"
+                class="w-full py-5 bg-slate-950 text-white rounded-3xl text-lg font-semibold">Log in</button>
+            <p onclick="hideLoginModal()" class="text-center mt-6 text-sm cursor-pointer">Cancel</p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Tailwind CSS initialization
+         */
+        function initializeTailwind() {
+            return {
+                config(userConfig = {}) {
+                    return {
+                        content: [],
+                        theme: {
+                            extend: {},
+                        },
+                        plugins: [],
+                        ...userConfig,
+                    }
+                },
+                theme: {
+                    extend: {},
+                },
+            }
+        }
+
+        /**
+         * Main script - runs on load
+         */
+        function init() {
+            // Tailwind
+            const config = initializeTailwind()
+            document.documentElement.setAttribute('data-tailwind-config', JSON.stringify(config))
+
+            // Navbar scroll effect
+            const navbar = document.getElementById('navbar')
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 80) {
+                    navbar.classList.add('navbar-scrolled')
+                } else {
+                    navbar.classList.remove('navbar-scrolled')
+                }
+            })
+
+            // Parallax engine
+            const layers = document.querySelectorAll('.parallax-layer')
+            let ticking = false
+
+            function parallaxUpdate() {
+                const scrollY = window.scrollY
+
+                layers.forEach(layer => {
+                    const speed = parseFloat(layer.getAttribute('data-speed')) || 0.5
+                    // Only move on the Y axis for classic parallax depth
+                    layer.style.transform = `translate3d(0, ${scrollY * speed}px, 0)`
+                })
+
+                ticking = false
+            }
+
+            window.addEventListener('scroll', () => {
+                if (!ticking) {
+                    requestAnimationFrame(parallaxUpdate)
+                    ticking = true
+                }
+            })
+
+            console.log('%c✅ Projex PMS Parallax Website ready!', 'background:#00d4ff;color:#0f172a;font-weight:700;padding:2px 6px;border-radius:4px')
+        }
+
+        /**
+         * Smooth scroll helper
+         */
+        function smoothScrollTo(section) {
+            const el = document.getElementById(section)
+            if (el) {
+                const navOffset = 80
+                const bodyRect = document.body.getBoundingClientRect().top
+                const elementRect = el.getBoundingClientRect().top
+                const elementPosition = elementRect - bodyRect
+                const offsetPosition = elementPosition - navOffset
+
+                window.scrollTo({
+                    top: offsetPosition,
+                    behavior: 'smooth'
+                })
+            }
+        }
+
+        /**
+         * Mobile menu toggle
+         */
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu')
+            const icon = document.getElementById('mobile-icon')
+
+            if (menu.classList.contains('hidden')) {
+                menu.style.display = 'block'
+                icon.classList.replace('fa-bars', 'fa-xmark')
+            } else {
+                menu.style.display = 'none'
+                icon.classList.replace('fa-xmark', 'fa-bars')
+            }
+        }
+
+        /**
+         * Fake login modal
+         */
+        function showLoginModal() {
+            document.getElementById('login-modal').classList.remove('hidden')
+            document.getElementById('login-modal').classList.add('flex')
+        }
+
+        function hideLoginModal() {
+            const modal = document.getElementById('login-modal')
+            modal.classList.add('hidden')
+            modal.classList.remove('flex')
+        }
+
+        function fakeLogin() {
+            hideLoginModal()
+            const notif = document.createElement('div')
+            notif.style.cssText = 'position:fixed;bottom:24px;right:24px;background:#00d4ff;color:#0f172a;padding:16px 24px;border-radius:9999px;font-weight:600;box-shadow:0 10px 15px -3px rgb(0 212 255)'
+            notif.innerHTML = '🎉 Logged in! Welcome to Projex PMS.'
+            document.body.append(notif)
+            setTimeout(() => notif.remove(), 2800)
+        }
+
+        /**
+         * CTA buttons
+         */
+        function startFreeTrial() {
+            const msg = document.createElement('div')
+            msg.style.cssText = 'position:fixed;top:30%;left:50%;transform:translate(-50%,-50%);background:#0f172a;color:white;padding:24px 40px;border-radius:9999px;white-space:nowrap;box-shadow:25px 25px 0 -10px #00d4ff;font-size:1.25rem;font-weight:700'
+            msg.textContent = '🚀 Redirecting to Projex signup (demo)'
+            document.body.append(msg)
+            setTimeout(() => {
+                msg.style.transitionDuration = '400ms'
+                msg.style.opacity = '0'
+                setTimeout(() => msg.remove(), 400)
+
+                // Fake success animation
+                console.log('%c🎟️  Free trial started! (In a real deployment this would open your actual signup flow)', 'color:#00d4ff;font-size:13px')
+                alert('✅ Thank you! In a real website this would open the onboarding flow.\n\nYour demo Projex PMS account is ready 🎉')
+            }, 1200)
+        }
+
+        function watchDemo() {
+            alert('📽️ 2-minute demo video would play here.\n\n(Imagine a beautiful Loom-style video showing the parallax dashboard + Daily Activity Tracker in action)')
+        }
+
+        function contactSales() {
+            alert('📞 Sales team would be contacted instantly!\n\n(You can replace this with a Calendly embed in production)')
+        }
+
+        // Boot the site
+        window.onload = init
+    </script>
+</body>
+
+</html>

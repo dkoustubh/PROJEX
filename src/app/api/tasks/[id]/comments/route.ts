@@ -32,7 +32,35 @@ export async function POST(
       }
     });
 
-    // Mention Detection Logic
+    // Mention Detection & Notification Logic
+    const { sendRealtimeNotification } = await import("@/lib/notifications");
+    
+    // 1. Notify HOD of the department (Keep in loop)
+    const task = await prisma.task.findUnique({
+        where: { id: taskId },
+        select: { department: true }
+    });
+    const hod = await prisma.user.findFirst({
+        where: { department: task?.department || user.department!, role: "HOD", approvalStatus: "APPROVED" },
+        select: { id: true }
+    });
+    if (hod && hod.id !== user.id) {
+        await prisma.notification.create({
+            data: {
+                userId: hod.id,
+                type: "TASK_ASSIGNED",
+                message: `${user.name} commented on "${comment.task.title}" (HOD Loop)`,
+                link: `/dashboard?filter=my-tasks`
+            }
+        });
+        await sendRealtimeNotification(hod.id, {
+            type: "TASK_ASSIGNED",
+            message: `${user.name} commented on "${comment.task.title}" (HOD Loop)`,
+            link: `/dashboard?filter=my-tasks`
+        });
+    }
+
+    // 2. Notify Mentions
     const mentions = content.match(/@\[?([^\]]+)\]?/g);
     if (mentions) {
         const mentionedNames = mentions.map((m: string) => m.startsWith('@[') ? m.substring(2, m.length - 1) : m.substring(1));
@@ -40,18 +68,27 @@ export async function POST(
             where: {
                 name: { in: mentionedNames },
                 approvalStatus: "APPROVED"
-            }
+            },
+            select: { id: true, name: true }
         });
 
         if (mentionedUsers.length > 0) {
-            await prisma.notification.createMany({
-                data: mentionedUsers.map(u => ({
-                    userId: u.id,
+            const mentionedIds = mentionedUsers.filter(u => u.id !== user.id).map(u => u.id);
+            if (mentionedIds.length > 0) {
+                await prisma.notification.createMany({
+                    data: mentionedIds.map(uid => ({
+                        userId: uid,
+                        type: "ANNOUNCEMENT",
+                        message: `${user.name} mentioned you in a comment on "${comment.task.title}"`,
+                        link: `/dashboard?filter=my-tasks`
+                    }))
+                });
+                await sendRealtimeNotification(mentionedIds, {
                     type: "ANNOUNCEMENT",
-                    message: `${session.user.name} mentioned you in a comment on "${comment.task.title}"`,
+                    message: `${user.name} mentioned you in a comment on "${comment.task.title}"`,
                     link: `/dashboard?filter=my-tasks`
-                }))
-            });
+                });
+            }
         }
     }
 

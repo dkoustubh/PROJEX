@@ -224,35 +224,70 @@ export default function NotificationBell() {
         </AnimatePresence>
       </button>
 
-      {/* Genie Toast Notification */}
+      {/* Liquid Glass Toast Notification */}
       <AnimatePresence>
         {toast && (
           <motion.div
-            initial={{ opacity: 0, scale: 0.5, y: 20, x: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0, x: 0 }}
-            exit={{ opacity: 0, scale: 0.5, y: 20, x: 20 }}
+            initial={{ opacity: 0, x: 100, scale: 0.9, filter: "blur(10px)" }}
+            animate={{ opacity: 1, x: 0, scale: 1, filter: "blur(0px)" }}
+            exit={{ opacity: 0, x: 100, scale: 0.9, filter: "blur(10px)" }}
             onClick={() => {
                 if (toast.link) router.push(toast.link);
                 markRead(toast.id);
                 setToast(null);
             }}
             style={{
-              position: "fixed", top: 24, left: 24,
-              width: 320, background: "white", padding: "16px",
-              borderRadius: "16px", boxShadow: "0 20px 40px rgba(0,0,0,0.2), 0 0 0 1px rgba(0,0,0,0.05)",
-              zIndex: 9999, display: "flex", gap: 12, alignItems: "flex-start",
-              cursor: "pointer", borderLeft: "4px solid #3B82F6"
+              position: "fixed", top: 24, right: 24,
+              width: 380, 
+              background: "rgba(255, 255, 255, 0.7)", 
+              backdropFilter: "blur(20px) saturate(180%)",
+              WebkitBackdropFilter: "blur(20px) saturate(180%)",
+              padding: "20px",
+              borderRadius: "32px", 
+              boxShadow: "0 20px 60px rgba(0,0,0,0.1), 0 0 0 1px rgba(255,255,255,0.4) inset",
+              zIndex: 10000, 
+              display: "flex", gap: 16, alignItems: "center",
+              cursor: "pointer",
+              border: "1px solid rgba(255, 255, 255, 0.5)",
+              overflow: "hidden"
             }}
           >
-            <div style={{ padding: 8, background: "#EFF6FF", borderRadius: 10, color: "#3B82F6" }}>
-              {toast.message.includes("[BIRTHDAY]") ? <Cake size={20} /> : <Bell size={20} />}
+            {/* Liquid Glow background */}
+            <div style={{ position: "absolute", top: -50, right: -50, width: 120, height: 120, background: "rgba(59, 130, 246, 0.15)", filter: "blur(40px)", borderRadius: "50%" }} />
+            
+            <div style={{ 
+              width: 54, height: 54, 
+              background: "linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(16, 185, 129, 0.1))", 
+              borderRadius: "20px", 
+              display: "flex", alignItems: "center", justifyContent: "center",
+              fontSize: 24,
+              border: "1px solid rgba(255,255,255,0.6)",
+              flexShrink: 0
+            }}>
+              {toast.message.includes("[BIRTHDAY]") ? "🎂" : (TYPE_ICONS[toast.type] || "🔔")}
             </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 800, fontSize: 13, color: "#0F172A", marginBottom: 2 }}>New Notification</div>
-              <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.4 }}>{toast.message.replace("[BIRTHDAY]", "")}</p>
+            
+            <div style={{ flex: 1, position: "relative" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 2 }}>
+                <div style={{ fontWeight: 900, fontSize: 12, color: "#3B82F6", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                  {toast.type === 'MESSAGE' ? 'Direct Message' : 'New Update'}
+                </div>
+                <div style={{ fontSize: 10, fontWeight: 700, color: "#94A3B8" }}>JUST NOW</div>
+              </div>
+              <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#1E293B", lineHeight: 1.3 }}>
+                {toast.message.replace("[BIRTHDAY]", "")}
+              </p>
             </div>
-            <button onClick={(e) => { e.stopPropagation(); setToast(null); }} style={{ background: "none", border: "none", color: "#94A3B8", cursor: "pointer" }}>
-              <X size={16} />
+
+            <button 
+                onClick={(e) => { e.stopPropagation(); setToast(null); }} 
+                style={{ 
+                    padding: 8, background: "rgba(255,255,255,0.5)", border: "none", 
+                    color: "#64748B", cursor: "pointer", borderRadius: "12px",
+                    display: "flex", alignItems: "center", justifyContent: "center"
+                }}
+            >
+              <X size={16} strokeWidth={3} />
             </button>
           </motion.div>
         )}

@@ -2,23 +2,16 @@
 > projex@0.1.0 signal
 > node scripts/signaling-server.js
 
-node:events:496
-      throw er; // Unhandled 'error' event
-      ^
 
-Error: listen EADDRINUSE: address already in use 0.0.0.0:5000
-    at Server.setupListenHandle [as _listen2] (node:net:1940:16)
-    at listenInCluster (node:net:1997:12)
-    at node:net:2206:7
-    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
-Emitted 'error' event on Server instance at:
-    at emitErrorNT (node:net:1976:8)
-    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
-  code: 'EADDRINUSE',
-  errno: -48,
-  syscall: 'listen',
-  address: '0.0.0.0',
-  port: 5000
-}
+  ⚡ PROJEX Real-Time Server v2.0
+  ├── Port: 5000
+  ├── Presence + Chat + Notifications + Calls
+  └── Ready for connections
 
-Node.js v22.17.0
+[ONLINE] Ajinkya Deshmukh connected (hgMY467ZuI6mEpmMAAAB) — 1 users online
+[ONLINE] Koustubh connected (T5mzHMZaTjD77XxSAAAD) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (Xt7fHnSRcsuOeUE9AAAF) — 2 users online
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online

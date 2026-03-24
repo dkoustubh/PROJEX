@@ -12,10 +12,10 @@ export async function POST(req: Request) {
     if (limited) return rateLimitResponse(resetIn);
 
     const rawData = await req.json();
-    const { name, employeeId, email, companyEmail, password, department, dateOfBirth } = sanitizeData(rawData);
+    const { name, employeeId, email, companyEmail, phone, password, department, dateOfBirth } = sanitizeData(rawData);
 
-    if (!name || !employeeId || !email || !password || !department) {
-      return new NextResponse("All fields are required", { status: 400 });
+    if (!name || !employeeId || !companyEmail || !phone || !password || !department) {
+      return new NextResponse("Name, ID, Company Email, Phone, Password, and Department are required", { status: 400 });
     }
 
     // Check if employee ID already exists
@@ -29,19 +29,31 @@ export async function POST(req: Request) {
 
     const hashedPassword = await bcrypt.hash(password, 12);
 
+    // HOD Role Auto-Assignment
+    let role = "USER";
+    const deptSettings = await prisma.departmentSetting.findUnique({
+      where: { department }
+    });
+    if ((deptSettings as any)?.hodName && (deptSettings as any).hodName.trim().toLowerCase() === name.trim().toLowerCase()) {
+      role = "HOD";
+    }
+
+
     const user = await (prisma as any).user.create({
       data: {
         name,
         employeeId,
-        email: email.toLowerCase(),
-        companyEmail: companyEmail ? companyEmail.toLowerCase() : null,
+        email: email ? email.toLowerCase() : null,
+        companyEmail: companyEmail.toLowerCase(),
+        phone,
         password: hashedPassword,
         department,
         dateOfBirth: (dateOfBirth && !isNaN(Date.parse(dateOfBirth))) ? new Date(dateOfBirth) : null,
-        role: "USER",
+        role,
         approvalStatus: "PENDING",
       }
     });
+
 
     // Capture IP and Device - Wrap in try/catch to ensure user creation still succeeds
     try {
@@ -98,7 +110,7 @@ export async function POST(req: Request) {
 
         await transporter.sendMail({
           from: '"Team Projex" <' + process.env.SMTP_USER + '>',
-          to: email.toLowerCase(),
+          to: companyEmail.toLowerCase(),
           subject: "Welcome to Projex! 🎉",
           html: `
             <div style="font-family: Arial, sans-serif; background-color: #f8fafc; margin: 0; padding: 40px 0;">
@@ -130,7 +142,7 @@ export async function POST(req: Request) {
                         </tr>
                         <tr>
                           <td style="padding: 4px 0; color: #475569; font-size: 14px;"><strong>Email:</strong></td>
-                          <td style="padding: 4px 0; color: #0f172a; font-size: 14px; font-weight: 600;">${email}</td>
+                          <td style="padding: 4px 0; color: #0f172a; font-size: 14px; font-weight: 600;">${companyEmail}</td>
                         </tr>
                         <tr>
                           <td style="padding: 4px 0; color: #475569; font-size: 14px;"><strong>Password:</strong></td>
@@ -179,7 +191,7 @@ export async function POST(req: Request) {
             </div>
           `
         });
-        console.log(`[SMTP] Dispatched Welcome Onboarding Email directly to ${email.toLowerCase()}`);
+        console.log(`[SMTP] Dispatched Welcome Onboarding Email directly to ${companyEmail.toLowerCase()}`);
       }
     } catch (err) {
       console.error("[SMTP ERROR] Failed to send Welcome Email", err);
