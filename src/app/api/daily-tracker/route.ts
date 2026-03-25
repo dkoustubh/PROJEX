@@ -42,25 +42,29 @@ export async function GET(req: Request) {
     const cachedEntries = await getCachedData(cacheKey);
     if (cachedEntries) return NextResponse.json(cachedEntries);
 
+    const commonInclude = { 
+      user: { select: { name: true, employeeId: true, department: true } },
+      entries: true 
+    };
+
     let entries;
     if (me.role === "ADMIN") {
       entries = await prisma.dailyTracker.findMany({
         where: targetDept ? { user: { department: targetDept } } : {},
-        include: { user: { select: { name: true, employeeId: true, department: true } } },
+        include: commonInclude,
         orderBy: { date: "desc" }
       });
     } else {
-      const include = { user: { select: { name: true, employeeId: true, department: true } } };
       if (me.role === "HOD" && me.department) {
         entries = await prisma.dailyTracker.findMany({
           where: { user: { department: me.department } },
-          include,
+          include: commonInclude,
           orderBy: { date: "desc" }
         });
       } else {
         entries = await prisma.dailyTracker.findMany({
           where: { userId: me.id },
-          include,
+          include: commonInclude,
           orderBy: { date: "desc" }
         });
       }
@@ -87,24 +91,57 @@ export async function POST(req: Request) {
     if (!me) return new NextResponse("User not found", { status: 404 });
 
     const body = await req.json();
-    const { projectCode, hours, summary, blockage, date, workStatus } = body;
+    const { 
+      projectCode, hours, summary, blockage, date, workStatus, 
+      punchIn, punchOut, shortLeave, leaveType,
+      projectEntries // Array of { projectCode, hours, summary, workStatus }
+    } = body;
 
-    if (!projectCode || !hours || !summary) {
-      return new NextResponse("Project code, hours, and summary are required", { status: 400 });
-    }
+    const entryDate = date ? new Date(date) : new Date();
 
+    // Create the DailyTracker record
     const entry = await prisma.dailyTracker.create({
       data: {
-        projectCode,
-        hours: parseFloat(String(hours)),
-        summary,
-        blockage: blockage || null,
-        workStatus: workStatus || "COMPLETED",
-        date: date ? new Date(date) : new Date(),
+        date: entryDate,
+        punchIn: punchIn || (leaveType === 'FULL' ? null : "09:00 AM"),
+        punchOut: punchOut || (leaveType === 'FULL' ? null : "05:30 PM"),
+        shortLeave: !!shortLeave,
+        leaveType: leaveType || null,
         userId: me.id,
+        workStatus: workStatus || "COMPLETED",
+        blockage: blockage || null,
+        // Calculate total hours from entries or fallback to root hours
+        hours: projectEntries ? projectEntries.reduce((acc: number, curr: any) => acc + parseFloat(String(curr.hours)), 0) : parseFloat(String(hours || 0)),
+        entries: {
+          create: projectEntries ? projectEntries.map((e: any) => ({
+            projectCode: e.projectCode,
+            hours: parseFloat(String(e.hours)),
+            summary: e.summary,
+            workStatus: e.workStatus || "COMPLETED"
+          })) : (projectCode ? [{
+            projectCode,
+            hours: parseFloat(String(hours)),
+            summary,
+            workStatus: workStatus || "COMPLETED"
+          }] : [])
+        }
       } as any,
-      include: { user: { select: { name: true, employeeId: true, department: true } } }
+      include: { 
+        user: { select: { name: true, employeeId: true, department: true } },
+        entries: true
+      }
     });
+
+    // For backward compatibility and legacy display, we might want to keep the primary projectCode on the root
+    if (projectCode || (projectEntries && projectEntries.length > 0)) {
+        await prisma.dailyTracker.update({
+            where: { id: entry.id },
+            data: { 
+                projectCode: projectCode || projectEntries[0].projectCode,
+                summary: summary || projectEntries[0].summary
+            }
+        });
+    }
 
     // Invalidate tracker and attendance caches
     await invalidateCachePattern('tracker:*');
@@ -157,25 +194,48 @@ export async function PUT(req: Request) {
     if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
 
     const body = await req.json();
-    const { id, projectCode, hours, summary, blockage, workStatus } = body;
+    const { 
+      id, projectCode, hours, summary, blockage, workStatus,
+      punchIn, punchOut, shortLeave, leaveType, projectEntries
+    } = body;
 
     if (!id) return new NextResponse("ID required", { status: 400 });
 
-    const existing = await prisma.dailyTracker.findUnique({ where: { id } });
+    const existing = await prisma.dailyTracker.findUnique({ 
+        where: { id },
+        include: { entries: true }
+    });
     if (!existing || existing.userId !== session.user.id) {
       return new NextResponse("Not authorized to edit this entry", { status: 403 });
     }
 
+    // Update DailyTracker and replace entries
     const entry = await prisma.dailyTracker.update({
       where: { id },
       data: {
-        projectCode,
-        hours: hours ? parseFloat(String(hours)) : undefined,
         summary,
         blockage,
-        workStatus
+        workStatus,
+        punchIn,
+        punchOut,
+        shortLeave: !!shortLeave,
+        leaveType: leaveType || null,
+        projectCode: projectCode || (projectEntries && projectEntries.length > 0 ? projectEntries[0].projectCode : existing.projectCode),
+        hours: projectEntries ? projectEntries.reduce((acc: number, curr: any) => acc + parseFloat(String(curr.hours)), 0) : (hours ? parseFloat(String(hours)) : existing.hours),
+        entries: {
+          deleteMany: {},
+          create: projectEntries ? projectEntries.map((e: any) => ({
+            projectCode: e.projectCode,
+            hours: parseFloat(String(e.hours)),
+            summary: e.summary,
+            workStatus: e.workStatus || "COMPLETED"
+          })) : []
+        }
       } as any,
-      include: { user: { select: { name: true, employeeId: true, department: true } } }
+      include: { 
+        user: { select: { name: true, employeeId: true, department: true } },
+        entries: true
+      }
     });
 
     await invalidateCachePattern('tracker:*');
@@ -192,6 +252,33 @@ export async function PUT(req: Request) {
     return NextResponse.json(entry);
   } catch (error) {
     console.error("[DAILY_TRACKER_PUT]", error);
+    return new NextResponse("Internal Error", { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
+
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get("id");
+
+    if (!id) return new NextResponse("ID required", { status: 400 });
+
+    const existing = await prisma.dailyTracker.findUnique({ where: { id } });
+    if (!existing || existing.userId !== session.user.id) {
+      return new NextResponse("Not authorized to delete this entry", { status: 403 });
+    }
+
+    await prisma.dailyTracker.delete({ where: { id } });
+
+    await invalidateCachePattern('tracker:*');
+    await invalidateCachePattern('attendance:*');
+
+    return NextResponse.json({ success: true });
+  } catch (error) {
+    console.error("[DAILY_TRACKER_DELETE]", error);
     return new NextResponse("Internal Error", { status: 500 });
   }
 }

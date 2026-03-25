@@ -8,10 +8,474 @@
   ├── Presence + Chat + Notifications + Calls
   └── Ready for connections
 
-[ONLINE] Ajinkya Deshmukh connected (hgMY467ZuI6mEpmMAAAB) — 1 users online
-[ONLINE] Koustubh connected (T5mzHMZaTjD77XxSAAAD) — 2 users online
+[REDIS] Subscribed to 'notifications' channel. Count: 1
+[ONLINE] Ajinkya Deshmukh connected (rRtZExp5EPCLi6WQAAAB) — 1 users online
+[ONLINE] Koustubh connected (Jo2YFFFQH7UFn97FAAAD) — 2 users online
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh: hi...
+[CHAT] cmmls308p0000f9aap3o7lt8r → channel:null
+[DM] Routing from cmmls308p0000f9aap3o7lt8r to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: rRtZExp5EPCLi6WQAAAB for user cmmn6ctuj000075nzm8xjpbdc
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (gDFl7tijjyWCvtieAAAF) — 2 users online
 [OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
-[ONLINE] Ajinkya Deshmukh connected (Xt7fHnSRcsuOeUE9AAAF) — 2 users online
+[ONLINE] Ajinkya Deshmukh connected (cpjeqVQKLX2MlhfiAAAH) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (Cqq38HQK0e7tQAHLAAAJ) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (hZO-6ZdslCeSpCobAAAL) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (ljACZUYqJXYFh5XeAAAN) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (e1osGKeVSMC7lzLhAAAP) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (MX9Sh9rl6UqUQYOpAAAR) — 2 users online
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh Deodhar: hey...
+[CHAT] cmmltiify0000l16c5q5j98gc → channel:null
+[DM] Routing from cmmltiify0000l16c5q5j98gc to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: MX9Sh9rl6UqUQYOpAAAR for user cmmn6ctuj000075nzm8xjpbdc
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (6LdRAS1iW0NiEt4zAAAT) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (z6nx10vVdihQEL1OAAAV) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (1Z0qolkrfkoE3_AwAAAX) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (A8QQ5nkvKjJK4yLrAAAZ) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (1pWxW5Uzk7tqGki2AAAb) — 2 users online
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (3mDW4pai_gIYt10BAAAd) — 1 users online
+[ONLINE] Koustubh Deodhar connected (KbNGKWPVnXvrNrfTAAAf) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (XH8sE5tNIFkbTF3dAAAh) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh connected (77FHimm1q42fn4CTAAAj) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (rJBH4KPWyabIuWUwAAAl) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (VB2QqcQPwseoy0dZAAAn) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[OFFLINE] Koustubh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (bWLMoWEiUsqjVVY5AAAq) — 1 users online
+[ONLINE] Koustubh connected (rdxcEDaNj_2FDKWMAAAr) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (AelqAkfADIUWfZgPAAAt) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (EThyvT7v5oBaP_9DAAAv) — 2 users online
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (YELAta1pOkpFL5hBAAAx) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (-Dj820RGdixK4f47AAAz) — 2 users online
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[REDIS-NOTIF] Sent to cmmltiify0000l16c5q5j98gc: DM from Ajinkya Deshmukh: hi...
+[CHAT] cmmn6ctuj000075nzm8xjpbdc → channel:null
+[DM] Routing from cmmn6ctuj000075nzm8xjpbdc to cmmltiify0000l16c5q5j98gc
+[DM] Found target socket: -Dj820RGdixK4f47AAAz for user cmmltiify0000l16c5q5j98gc
+[REDIS-NOTIF] Sent to cmmltiify0000l16c5q5j98gc: DM from Ajinkya Deshmukh: hello...
+[CHAT] cmmn6ctuj000075nzm8xjpbdc → channel:null
+[DM] Routing from cmmn6ctuj000075nzm8xjpbdc to cmmltiify0000l16c5q5j98gc
+[DM] Found target socket: -Dj820RGdixK4f47AAAz for user cmmltiify0000l16c5q5j98gc
+[REDIS-NOTIF] Sent to cmmltiify0000l16c5q5j98gc: DM from Ajinkya Deshmukh: hi...
+[CHAT] cmmn6ctuj000075nzm8xjpbdc → channel:null
+[DM] Routing from cmmn6ctuj000075nzm8xjpbdc to cmmltiify0000l16c5q5j98gc
+[DM] Found target socket: -Dj820RGdixK4f47AAAz for user cmmltiify0000l16c5q5j98gc
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (gHy2sDnb745Bed6WAAA1) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (21x-2RQyx3tTQOoSAAA3) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (ocgGGo_GC4hOVhfQAAA5) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (GOUCRshbNOsS9gLSAAA7) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (7mcay_fVtbpJBtjeAAA9) — 2 users online
+[REDIS-NOTIF] Sent to cmmltiify0000l16c5q5j98gc: HOD IT Ajinkya Deshmukh has assigned you
+[REALTIME-TASK] Sent notification to cmmltiify0000l16c5q5j98gc for: TESTING KANBAN
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (OKu5ctV8fS05GXaiAAA_) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (1qo4SIk-Cv1XEH5XAABB) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (o4YiCLxa5OIK0jCnAABD) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (7-Hr7IrqbJIgIdnoAABF) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (s1QNsGGDhBVItmUCAABH) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (7oPduXyUoH-82vhAAABJ) — 2 users online
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh Deodhar: hi...
+[CHAT] cmmltiify0000l16c5q5j98gc → channel:null
+[DM] Routing from cmmltiify0000l16c5q5j98gc to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: 7oPduXyUoH-82vhAAABJ for user cmmn6ctuj000075nzm8xjpbdc
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh Deodhar: yfy...
+[CHAT] cmmltiify0000l16c5q5j98gc → channel:null
+[DM] Routing from cmmltiify0000l16c5q5j98gc to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: 7oPduXyUoH-82vhAAABJ for user cmmn6ctuj000075nzm8xjpbdc
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh connected (CjKaXtMwYqpp2tASAABL) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (8FyXcEo1sCerIW2nAABN) — 1 users online
+[ONLINE] Koustubh connected (CW-7yTv-7ZgIsVCtAABP) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Koustubh connected (1p732eNJ-OFweURMAABR) — 2 users online
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh: hey...
+[CHAT] cmmls308p0000f9aap3o7lt8r → channel:null
+[DM] Routing from cmmls308p0000f9aap3o7lt8r to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: 8FyXcEo1sCerIW2nAABN for user cmmn6ctuj000075nzm8xjpbdc
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[REDIS-NOTIF] Sent to cmmls308p0000f9aap3o7lt8r: DM from Ajinkya Deshmukh: bhak...
+[CHAT] cmmn6ctuj000075nzm8xjpbdc → channel:null
+[DM] Routing from cmmn6ctuj000075nzm8xjpbdc to cmmls308p0000f9aap3o7lt8r
+[DM] Found target socket: 1p732eNJ-OFweURMAABR for user cmmls308p0000f9aap3o7lt8r
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[OFFLINE] Koustubh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (o95aKzdQhXDvU_4pAABT) — 1 users online
+[ONLINE] Koustubh connected (wTiFBiJIRbCCm_TMAABV) — 2 users online
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Koustubh connected (BeNXC5BRPms2RpXeAABX) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Koustubh connected (DTXI4-9WeurGZ20KAABZ) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (cexUK1kfj-ZrVvCyAABb) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (Zot-vid6-i0BwPGrAABd) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[OFFLINE] Koustubh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (ISJ-cmFJLOTlR074AABf) — 1 users online
+[ONLINE] Koustubh connected (lYZvbZdGtD9kI74rAABh) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Dk4Yg002395fk8ceAABj) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Koustubh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (XnJsimQ23riiaLzSAABl) — 1 users online
+[ONLINE] Koustubh connected (ut1yEByKffqq2FABAABn) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (O_K6qSr3pJKu3mwaAABp) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (c6cOuMDW3qRuD24cAABr) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (kRyZb2Uwun3KHRyhAABt) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (evqv_NjSiM5gU-B2AABv) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (gkhQqz91grdigGsMAABx) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (vvFjXYdk7JThJbjbAABz) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (KBHHtpOP9qldyOi8AAB1) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (pLkpHZuzCcecF1HRAAB3) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (3uMVunvO1d2dB-WDAAB5) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (oIIJsa0dhHmlKC6SAAB7) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Zt6Lk7Pppt-fsnenAAB9) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (kUpoaXJlaT4wiNfdAAB_) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (P9uYcdZOI4BHmdJbAACB) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (9AdPVN2qUCrmaxVoAACD) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (oQ_2tT9VXC39D1X3AACF) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (fcw33EHwtl2BskahAACH) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (2YmG11utYdxBIQzeAACJ) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (0EVnhfc36yHdMGxJAACL) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (6jjhRDZ-6vjOWMEPAACN) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (DE0yA0G51CUJa_geAACP) — 2 users online
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (9_i7cO9JVx8gm919AACR) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (qxH1kwMOFv3fAu9cAACT) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (TOiqdnNXFb1qu5ExAACV) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Fiyp3IFvtlc0W42LAACX) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (CWFzrimujHIkaupXAACZ) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (hMHBqCxgq1aaYYbVAACb) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (mkmYhBwPwKZnHx57AACd) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (d4NqePPAvHnXJs4JAACf) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (jMPfm6pKlS1qbbYJAACh) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Xc8B8IP3YyE9arodAACj) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (KjeXRTUYLmXLlAHaAACl) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Koustubh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (1wKWne6wTVxxKjZMAACn) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (6f6UxxiFks_xyHqQAACp) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (jqlnGN9t8Mh8p-SDAACr) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (G98ALNFwxgdEin6WAACt) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (rZ8zF06zV6C3fUicAACv) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (0qP27OBeBYm2iiK2AACx) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (ITxhuauRdcLhCu7FAACz) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (iiP_q89s_g9ODOr0AAC1) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (MoVdhUvUoj5zaKRlAAC3) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (2dwtY7Wf0R-6NOS2AAC5) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (veIntmG1d7dogfM3AAC7) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (M92Peor1PYrU_R7fAAC9) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (hRf4-bI8y4CiQohDAAC_) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (RDNUvCvf23m1aT3-AADB) — 1 users online
+[OFFLINE] Koustubh Deodhar disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (_nVgDytvW3gxwH_HAADD) — 1 users online
+[ONLINE] Koustubh connected (xEx5qbqB-DrYRJLTAADF) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (3r-NzXlFQLSTQ_K-AADH) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (bIYOc807_zxJRfuDAADJ) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (3v0nZ_D94tG_gturAADL) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (kwMlLCCUW6rRYfR2AADN) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (rRPo4YNE1FIzNVUUAADP) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (UYW9_BZui1g3Lx_JAADR) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (3-1o6WXw7h3HfExmAADT) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (724IJ-ILIFozUm8VAADV) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (SW4ykmirktfA5Ab6AADX) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (FLdr-vbiJMCi9BCcAADZ) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (-eOpFWP9W1-YYcbYAADb) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (tLq7fYBd0uehy5voAADd) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (ZB0Fbkitiaf2iBR0AADf) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (7sP_JbwY93Jz6KRbAADh) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Fvu8BQ-N3hpsmvciAADj) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (h_gy_h6zK2mJmj-wAADl) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (7CQWwqAFq1D0Rbf1AADn) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (1qG9wb4LoiJF_TM6AADp) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (LR-gGuy-M8i-N_hBAADr) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (N46zCpIhhxju-8GJAADt) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh Deodhar connected (Qz36_HhkC_hj4MnzAADv) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (mZu42pkk-Xy_-oakAADx) — 2 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (LO9qqTbvC-zR2pRNAADz) — 2 users online
+[OFFLINE] Koustubh Deodhar disconnected — 1 users online
+[ONLINE] Koustubh connected (LRCrwLisI2AHNqqKAAD1) — 2 users online
+[OFFLINE] Koustubh disconnected — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (4QBimJFMF_B5EGkiAAD3) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (h_MnQAIozbwziQ0UAAD5) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (cxpfmDygDScwKn6aAAD7) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (BD9oSmNI9-6IlpLbAAD9) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (Ly7hqVrX0be7csAtAAD_) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (psztRDxOwIyJnr_dAAEB) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (1_FncSdt-ENnkl8XAAED) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (AOlibx0uP1aAN0eTAAEF) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (9S6_hoRyEIcsYqXQAAEH) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (hMUv9Q7YB6KVJSlmAAEJ) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (5ZUeomi1QdZIaAdFAAEL) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (AmaSvo2RekFsu4qvAAEN) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (k9C8KAX13YJt2iguAAEP) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (Sur_EmxChGAypWszAAER) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (kJvAcpxoIpJ5ZhWSAAET) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (iE1eQvgQiab0ZltlAAEV) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (7Drdbsm64wRuohuBAAEX) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (JBoinmPxqstPPXIeAAEZ) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (CmjTSehpQF47y8cfAAEb) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (KCBq96fpgmvuZ7dYAAEd) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (zYPH5F-uHbScDaBzAAEf) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (zhdAxSlcOLwx9eNuAAEh) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (3qkCHxo3LyveMGdRAAEj) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (sDKlgyDURhs9eUJDAAEl) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (IQlD3iN1gmhguub5AAEn) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (kgLOWOynKXlEuev1AAEp) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (D7oHU4raFshY2FO9AAEr) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (2hbW5HHuAB6VYZZiAAEt) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Ajinkya Deshmukh connected (BmNa5FDxUDouKZoSAAEv) — 1 users online
+[OFFLINE] Ajinkya Deshmukh disconnected — 0 users online
+[ONLINE] Koustubh Deodhar connected (dYibue7Q59blqJNHAAEx) — 1 users online
+[ONLINE] Ajinkya Deshmukh connected (vvrxylC8xIDyTd31AAEz) — 2 users online
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmltiify0000l16c5q5j98gc joined channel:cmmlox823002x12nn1my03dq5
+[REDIS-NOTIF] Sent to cmmn6ctuj000075nzm8xjpbdc: DM from Koustubh Deodhar: hi...
+[CHAT] cmmltiify0000l16c5q5j98gc → channel:null
+[DM] Routing from cmmltiify0000l16c5q5j98gc to cmmn6ctuj000075nzm8xjpbdc
+[DM] Found target socket: vvrxylC8xIDyTd31AAEz for user cmmn6ctuj000075nzm8xjpbdc
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
+[CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
 [CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
 [CHAT] cmmn6ctuj000075nzm8xjpbdc joined channel:cmmlox823002x12nn1my03dq5
 [OFFLINE] Ajinkya Deshmukh disconnected — 1 users online
+[ONLINE] Koustubh connected (BA1AMqVmyRBXLFaFAAE1) — 2 users online

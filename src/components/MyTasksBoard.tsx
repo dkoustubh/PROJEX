@@ -4,20 +4,17 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { 
   Plus, Calendar, Filter, History, Trash2, GripVertical, 
   CheckCircle2, Crown, Loader2, X, Send, FileText, Search, List, Columns, MoreVertical, 
-  Clock, ShieldCheck, PartyPopper, Sparkles, MessageSquare
+  Clock, ShieldCheck, PartyPopper, Sparkles, MessageSquare, Download
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { getInitials } from "@/lib/utils";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getSocket } from "@/lib/socket";
 import { usePerms } from "@/context/PermissionContext";
 import UserPicker from "@/components/UserPicker";
 
 /* ─── Helpers ────────────────────────────────────────────── */
-function getInitials(name: string | null) {
-  if (!name) return "?";
-  const p = name.trim().split(/\s+/);
-  return p.length >= 2 ? (p[0][0] + p[p.length - 1][0]).toUpperCase() : name.substring(0, 2).toUpperCase();
-}
 
 /* ─── Types ─────────────────────────────────────────────── */
 type User = { id: string; name: string | null; image: string | null; email: string | null; department?: string | null };
@@ -77,20 +74,98 @@ const COLUMNS = [
 function ProjectLogsModal({ projectId, onClose }: { projectId: string; onClose: () => void }) {
   const [logs, setLogs] = useState<TaskLog[]>([]);
   const [loading, setLoading] = useState(true);
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+
   useEffect(() => { fetch(`/api/projects/${projectId}/logs`).then(r => r.json()).then(setLogs).finally(() => setLoading(false)); }, [projectId]);
+
+  const filteredLogs = logs.filter(log => {
+    if (startDate && new Date(log.createdAt) < new Date(startDate)) return false;
+    if (endDate) {
+      const e = new Date(endDate);
+      e.setHours(23, 59, 59, 999);
+      if (new Date(log.createdAt) > e) return false;
+    }
+    return true;
+  });
+
+  const downloadHTML = () => {
+    const html = `
+      <html>
+        <head>
+          <title>Project Activity Logs - ${new Date().toLocaleDateString()}</title>
+          <style>
+            body { font-family: sans-serif; padding: 40px; color: #1e293b; line-height: 1.5; }
+            h1 { font-size: 24px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+            th, td { border: 1px solid #e2e8f0; padding: 12px; text-align: left; }
+            th { background: #f8fafc; font-weight: 700; }
+            .date { color: #64748b; font-size: 12px; }
+            .action { color: #4f46e5; font-weight: 600; }
+          </style>
+        </head>
+        <body>
+          <h1>Project Activity Logs</h1>
+          <p>Generated on: ${new Date().toLocaleString()}</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>User</th>
+                <th>Action</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filteredLogs.map(l => `
+                <tr>
+                  <td class="date">${new Date(l.createdAt).toLocaleString()}</td>
+                  <td>${l.user.name}</td>
+                  <td class="action">${l.action.replace(/_/g, " ")}</td>
+                  <td>${l.details || ""}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Project_Logs_${new Date().toISOString().split('T')[0]}.html`;
+    a.click();
+  };
+
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 1200, background: "rgba(0,0,0,0.45)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "center" }} onClick={onClose}>
-      <div style={{ background: "white", borderRadius: 20, width: 550, maxHeight: "85vh", boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
-        <div style={{ padding: "20px 24px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div><h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Activity History</h3><p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>Recent events across all tasks</p></div>
-          <button onClick={onClose} style={{ background: "#f1f5f9", border: "none", width: 32, height: 32, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><X size={18} /></button>
+      <div style={{ background: "white", borderRadius: 20, width: 600, maxHeight: "85vh", boxShadow: "0 25px 50px -12px rgba(0,0,0,0.25)", display: "flex", flexDirection: "column" }} onClick={e => e.stopPropagation()}>
+        <div style={{ padding: "24px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <div><h3 style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Activity History</h3><p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>Track every status change and assignment</p></div>
+          <div style={{ display: "flex", gap: 12 }}>
+            <button onClick={downloadHTML} style={{ background: "#4f46e5", color: "white", border: "none", padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}><Download size={14} /> Download</button>
+            <button onClick={onClose} style={{ background: "#f1f5f9", border: "none", width: 36, height: 36, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}><X size={20} /></button>
+          </div>
         </div>
+        
+        <div style={{ padding: "16px 24px", borderBottom: "1px solid #f1f5f9", background: "#f8fafc", display: "flex", gap: 16 }}>
+           <div style={{ flex: 1 }}>
+              <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", display: "block", marginBottom: 4, textTransform: "uppercase" }}>Start Date</label>
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600 }} />
+           </div>
+           <div style={{ flex: 1 }}>
+              <label style={{ fontSize: 10, fontWeight: 800, color: "#94a3b8", display: "block", marginBottom: 4, textTransform: "uppercase" }}>End Date</label>
+              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} style={{ width: "100%", padding: "8px 12px", borderRadius: 10, border: "1px solid #e2e8f0", fontSize: 13, fontWeight: 600 }} />
+           </div>
+        </div>
+
         <div style={{ padding: 24, overflowY: "auto", flex: 1, display: "flex", flexDirection: "column", gap: 12 }}>
-          {loading ? <div style={{ textAlign: "center", padding: 40 }}><Loader2 className="animate-spin" /></div> :
-           logs.length === 0 ? <div style={{ textAlign: "center", padding: 40, color: "#94a3b8" }}>No activity recorded yet</div> :
-           logs.map(log => (
-             <div key={log.id} style={{ display: "flex", gap: 12, padding: 12, background: "#f8fafc", borderRadius: 12, border: "1px solid #f1f5f9" }}>
-               <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#4f46e5", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{log.user.name?.[0].toUpperCase()}</div>
+          {loading ? <div style={{ textAlign: "center", padding: 40 }}><Loader2 className="animate-spin text-primary" /></div> :
+           filteredLogs.length === 0 ? <div style={{ textAlign: "center", padding: 40, color: "#94a3b8" }}>No logs match your filter</div> :
+           filteredLogs.map(log => (
+             <div key={log.id} style={{ display: "flex", gap: 12, padding: 12, background: "white", borderRadius: 12, border: "1px solid #f1f5f9" }}>
+               <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#4f46e5", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, flexShrink: 0 }}>{getInitials(log.user.name)}</div>
                <div style={{ flex: 1 }}>
                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 4 }}><span style={{ fontSize: 13, fontWeight: 700 }}>{log.user.name}</span><span style={{ fontSize: 11, color: "#94a3b8" }}>{new Date(log.createdAt).toLocaleString()}</span></div>
                  <div style={{ fontSize: 13 }}><span style={{ color: "#4f46e5", fontWeight: 600 }}>{log.action.replace(/_/g, " ")}</span>: {log.details}</div>
@@ -134,7 +209,7 @@ function CreateTaskModal({ column, projectId, isAdmin, onClose, onCreate }: { co
             <input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} autoFocus style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", boxSizing: "border-box" }} /></div>
           <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DESCRIPTION</label>
             <textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} rows={3} style={{ width: "100%", padding: "12px", border: "1px solid #e2e8f0", borderRadius: 12, outline: "none", resize: "none", boxSizing: "border-box" }} /></div>
-          {can('tasks', 'assignTasks') && <UserPicker label="Task Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
+          {can('tasks', 'assignTasks') && <UserPicker label="Project Lead (Crown Icon)" single selectedUsers={lead ? [lead] : []} onSelect={setLead} onRemove={() => setLead(null)} placeholder="Select Lead..." />}
           {can('tasks', 'assignTasks') && <UserPicker label="Teammates" selectedUsers={assignees} onSelect={u => setAssignees([...assignees, u])} onRemove={id => setAssignees(assignees.filter(a => a.id !== id))} placeholder="Mention members..." />}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div><label style={{ fontSize: 11, fontWeight: 700, color: "#94a3b8", display: "block", marginBottom: 6, textTransform: "uppercase" }}>DEADLINE</label><input type="date" value={f.deadline} onChange={e => setF({ ...f, deadline: e.target.value })} style={{ width: "100%", padding: "11px", border: "1px solid #e2e8f0", borderRadius: 12, boxSizing: "border-box" }} /></div>
@@ -234,13 +309,12 @@ function TaskCelebration({ task, onComplete }: { task: Task; onComplete: () => v
 
 /* ─── Task Card ──────────────────────────────────────────── */
 function TaskCard({ 
-  task, col, isAdmin, onUpdate, onDelete, onShowLogs, onEditTask, onOpenDetail, isNew 
+  task, col, isAdmin, onUpdate, onDelete, onShowLogs, onEditTask, onOpenDetail, isNew, isHighlighted 
 }: { 
-  task: Task; col: typeof COLUMNS[number]; isAdmin: boolean; onUpdate: (id: string, d: any) => void; onDelete: (id: string) => void; onShowLogs: (id: string) => void; onEditTask: (t: Task) => void; onOpenDetail: (t: Task) => void; isNew?: boolean;
+  task: Task; col: typeof COLUMNS[number]; isAdmin: boolean; onUpdate: (id: string, d: any) => void; onDelete: (id: string) => void; onShowLogs: (id: string) => void; onEditTask: (t: Task) => void; onOpenDetail: (t: Task) => void; isNew?: boolean; isHighlighted?: boolean;
 }) {
   const { can } = usePerms();
   const [hover, setHover] = useState(false);
-  const [showAdd, setShowAdd] = useState(false);
   const isReview = task.status === "UNDER_REVIEW";
 
   const completedMilestones = task.milestones?.filter(m => m.completed).length || 0;
@@ -250,12 +324,17 @@ function TaskCard({
   return (
     <motion.div 
          draggable 
+         id={`task-${task.id}`}
          onDragStartCapture={(e: any) => { e.dataTransfer?.setData("taskId", task.id); }} 
          onMouseEnter={() => setHover(true)} 
          onMouseLeave={() => setHover(false)} 
          onClick={() => onOpenDetail(task)}
           initial={isNew ? { scale: 0.9, opacity: 0 } : false}
-          animate={isNew ? { 
+          animate={isHighlighted ? { 
+            boxShadow: ["0 0 0px #3b82f6", "0 0 20px #3b82f6", "0 0 0px #3b82f6"],
+            scale: [1, 1.02, 1],
+            borderColor: ["#e2e8f0", "#3b82f6", "#e2e8f0"]
+          } : (isNew ? { 
             scale: [0.9, 1.05, 1], 
             opacity: 1,
             boxShadow: [
@@ -263,12 +342,12 @@ function TaskCard({
               "0 0px 40px rgba(59, 130, 246, 0.4)",
               "0 4px 12px rgba(0,0,0,0.03)"
             ]
-          } : { scale: 1, opacity: 1 }}
+          } : { scale: 1, opacity: 1 })}
           whileHover={{ y: -6, scale: 1.02, boxShadow: "0 30px 60px -12px rgba(0,0,0,0.15)" }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
+          transition={isHighlighted ? { duration: 1, repeat: Infinity } : { duration: 0.3, ease: "easeOut" }}
           style={{ 
             background: isNew ? "rgba(59, 130, 246, 0.05)" : "white", 
-            border: isNew ? "2px solid #3b82f6" : "1px solid #f1f5f9", 
+            border: isHighlighted ? "2px solid #3b82f6" : (isNew ? "2px solid #3b82f6" : "1px solid #f1f5f9"), 
             borderRadius: 24, 
             padding: "24px", 
             display: "flex", 
@@ -558,6 +637,21 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
   const [showPLogs, setShowPLogs] = useState(false);
   const [celebrationTask, setCelebrationTask] = useState<Task | null>(null);
   const [filterText, setFilterText] = useState("");
+  const searchParams = useSearchParams();
+  const highlightTaskId = searchParams.get('taskId');
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (highlightTaskId) {
+        setHighlighted(highlightTaskId);
+        setTimeout(() => {
+            const el = document.getElementById(`task-${highlightTaskId}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 500);
+        const timer = setTimeout(() => setHighlighted(null), 5000);
+        return () => clearTimeout(timer);
+    }
+  }, [highlightTaskId, tasks]);
 
   const isAdmin = session?.user?.role === "ADMIN" || session?.user?.role === "HOD";
 
@@ -622,36 +716,52 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
     // Emit socket update
     const socket = getSocket(session?.user?.id || "");
     socket.emit("task:update", updated);
+
+    // If status changed, emit activity
+    if (d.status && targetTask && d.status !== targetTask.status) {
+      const oldCol = COLUMNS.find(c => c.id === targetTask.status);
+      const newCol = COLUMNS.find(c => c.id === d.status);
+      socket.emit("task:activity", {
+        userName: session?.user?.name || "Someone",
+        taskId: id,
+        taskTitle: updated.title,
+        oldStatus: oldCol?.label || targetTask.status,
+        newStatus: newCol?.label || d.status,
+        projectId: updated.projectId
+      });
+    }
   };
 
   return (
-    <div className="custom-scrollbar" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 30, padding: "0 12px" }}>
-        
-        {/* Left Toggle */}
-        <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-          <div style={{ display: "flex", background: "#F8FAFC", borderRadius: "10px", padding: 4, border: "1px solid #E2E8F0" }}>
-            <button style={{ padding: "8px 16px", borderRadius: 6, background: "transparent", border: "none", display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 600, color: "#64748B", cursor: "pointer" }}>
-              <List size={16} /> List View
-            </button>
-            <button style={{ padding: "8px 16px", borderRadius: 6, background: "white", boxShadow: "0 2px 8px rgba(0,0,0,0.06)", border: "none", display: "flex", alignItems: "center", gap: 8, fontSize: 14, fontWeight: 700, color: "#3B82F6", cursor: "pointer" }}>
-              <Columns size={16} /> Kanban
-            </button>
-          </div>
-           {isAdmin && <button onClick={() => setShowPLogs(true)} style={{ background: "transparent", color: "#64748b", border: "none", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}><History size={16} /> Logs</button>}
-           {projectId && filterText && <button onClick={() => setFilterText("")} style={{ background: "transparent", color: "#ef4444", border: "none", fontSize: 12, fontWeight: 700, cursor: "pointer" }}>Clear Filter</button>}
-         </div>
+    <div className="custom-scrollbar" style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden", background: "white" }}>
+      {/* Top Navigation Bar */}
+      <div style={{ padding: "10px 32px 0", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc" }}>
+        <div style={{ display: "flex", gap: 32 }}>
+          <button style={{ padding: "16px 0", borderBottom: "2px solid #4f46e5", color: "#4f46e5", background: "none", border: "none", fontSize: 13, fontWeight: 800, cursor: "pointer" }}>My Tasks</button>
+          <button style={{ padding: "16px 0", color: "#94a3b8", background: "none", border: "none", fontSize: 13, fontWeight: 700, cursor: "pointer" }}>
+            All Assignments Requiring Your Attention ({ (session?.user as any)?.department || 'IT' })
+          </button>
+        </div>
+        {(isAdmin) && (
+          <button onClick={() => setShowPLogs(true)} style={{ background: "#4f46e5", color: "white", border: "none", padding: "8px 16px", borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(79, 70, 229, 0.2)" }}>
+            <History size={14} /> View Project Logs
+          </button>
+        )}
+      </div>
 
-        {/* Right Actions */}
-         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
-           <div style={{ position: "relative" }}>
-             <Filter size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }} />
-             <input value={filterText} onChange={e => setFilterText(e.target.value)} placeholder="Filter tasks..." style={{ padding: "10px 12px 10px 36px", borderRadius: 12, border: "1px solid #E2E8F0", background: "white", fontSize: 14, fontWeight: 600, outline: "none", width: 200 }} />
-           </div>
-           <button onClick={() => setCreateCol(COLUMNS[0])} style={{ background: "#3B82F6", color: "white", border: "none", borderRadius: "10px", padding: "10px 20px", fontSize: 14, fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)" }}>
-             <Plus size={18} /> New Event
-           </button>
-         </div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "24px 0", padding: "0 32px" }}>
+        <div><h1 style={{ fontSize: 24, fontWeight: 900, letterSpacing: "-0.5px", margin: 0 }}>My Workspace</h1><p style={{ color: "var(--muted)", fontSize: 13, fontWeight: 700, margin: "4px 0 0" }}>{tasks.length} active assignments tracking progress</p></div>
+        
+        {/* Actions */}
+        <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <div style={{ position: "relative" }}>
+            <Filter size={16} style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }} />
+            <input value={filterText} onChange={e => setFilterText(e.target.value)} placeholder="Search tasks..." style={{ padding: "10px 12px 10px 36px", borderRadius: 12, border: "1px solid #E2E8F0", background: "white", fontSize: 14, fontWeight: 600, outline: "none", width: 200 }} />
+          </div>
+          <button onClick={() => setCreateCol(COLUMNS[0])} style={{ background: "#3B82F6", color: "white", border: "none", borderRadius: "10px", padding: "10px 20px", fontSize: 13, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 8, boxShadow: "0 4px 12px rgba(59, 130, 246, 0.3)" }}>
+            <Plus size={18} /> New Event
+          </button>
+        </div>
       </div>
 
       <div style={{ flex: 1, display: "flex", gap: 24, overflowX: "auto", overflowY: "hidden", padding: "0 12px 20px" }} className="custom-scrollbar">
@@ -668,10 +778,10 @@ export default function MyTasksBoard({ initialTasks, projectId }: { initialTasks
             </div>
 
              <div style={{ display: "flex", flexDirection: "column", gap: 16, overflowY: "auto", flex: 1, paddingRight: 4 }} className="custom-scrollbar">
-               {tasks
+                {tasks
                  .filter(t => t.status === col.id)
                  .filter(t => t.title.toLowerCase().includes(filterText.toLowerCase()) || (t.description || "").toLowerCase().includes(filterText.toLowerCase()))
-                 .map(t => <TaskCard key={t.id} task={t} col={col} isAdmin={isAdmin} onUpdate={update} onDelete={id => { if (confirm("Delete?")) fetch(`/api/tasks/${id}`, { method: "DELETE" }).then(() => setTasks(tasks.filter(x => x.id !== id))); }} onShowLogs={id => alert("Feature coming soon: Per-task logs are accessible via the project-wide Logs button.")} onEditTask={setEditTask} onOpenDetail={setDetailTask} isNew={newlyAddedIds.has(t.id)} />)}
+                 .map(t => <TaskCard key={t.id} task={t} col={col} isAdmin={isAdmin} onUpdate={update} onDelete={id => { if (confirm("Delete?")) fetch(`/api/tasks/${id}`, { method: "DELETE" }).then(() => setTasks(tasks.filter(x => x.id !== id))); }} onShowLogs={id => alert("Feature coming soon: Per-task logs are accessible via the project-wide Logs button.")} onEditTask={setEditTask} onOpenDetail={setDetailTask} isNew={newlyAddedIds.has(t.id)} isHighlighted={highlighted === t.id} />)}
              </div>
 
             {/* Add Task bottom button */}

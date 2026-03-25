@@ -1,11 +1,14 @@
 "use client";
 
-import { MessageSquare, Plus, CheckCircle, Clock, AlertTriangle, ChevronRight, X, Send, Calendar, Users, Crown } from "lucide-react";
-import { useState, useEffect } from "react";
+import { MessageSquare, Plus, CheckCircle, Clock, AlertTriangle, ChevronRight, X, Send, Calendar, Users, Crown, ArrowRight, Paperclip, MoreVertical } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { useSearchParams } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { getSocket } from "@/lib/socket";
 import { usePerms } from "@/context/PermissionContext";
 import UserPicker from "@/components/UserPicker";
+import { getInitials } from "@/lib/utils";
 
 type User = { id: string; name: string | null; image: string | null; email: string | null; department?: string | null };
 
@@ -58,7 +61,24 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
   const [newTaskLead, setNewTaskLead] = useState<User | null>(null);
   const [newTaskAssignees, setNewTaskAssignees] = useState<User[]>([]);
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [searchQuery, setSearchQuery] = useState("");
   const [commentText, setCommentText] = useState("");
+  const searchParams = useSearchParams();
+  const highlightTaskId = searchParams.get('taskId');
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (highlightTaskId) {
+        setHighlighted(highlightTaskId);
+        setTimeout(() => {
+            const el = document.getElementById(`task-${highlightTaskId}`);
+            if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 500);
+        const timer = setTimeout(() => setHighlighted(null), 5000);
+        return () => clearTimeout(timer);
+    }
+  }, [highlightTaskId, tasks]);
 
   // Users list fetch removed since UserPicker handles it internally
 
@@ -149,9 +169,18 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
         setTasks(prev => prev.map(t => t.id === updated.id ? updated : t));
         if (selectedTask?.id === updated.id) setSelectedTask(updated);
 
-        // Emit socket update
         const socket = getSocket(session?.user?.id || "");
         socket.emit("task:update", updated);
+        
+        // Emit live activity for HODs
+        socket.emit("task:activity", {
+          userName: session?.user?.name || "Someone",
+          taskId: updated.id,
+          taskTitle: updated.title,
+          oldStatus: COLUMNS.find(c => c.id === task.status)?.label || task.status,
+          newStatus: COLUMNS.find(c => c.id === nextStatus)?.label || nextStatus,
+          projectId: updated.projectId
+        });
       }
     } catch (error) {
       console.error("Failed to complete task", error);
@@ -200,19 +229,40 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
   };
 
   return (
-    <div id="tour-kanban-board" className="board-container" style={{ display: "flex", overflowX: "auto", gap: 16, paddingBottom: 24 }}>
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
+      {/* Kanban Toolbar */}
+      <div style={{ padding: "0 0 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ display: "flex", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "4px" }}>
+            <button onClick={() => setZoom(Math.max(0.5, zoom - 0.1))} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8 }} onMouseEnter={e => e.currentTarget.style.background = "var(--background)"} onMouseLeave={e => e.currentTarget.style.background = "none"}>-</button>
+            <div style={{ width: 60, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 13, fontWeight: 800 }}>{Math.round(zoom * 100)}%</div>
+            <button onClick={() => setZoom(Math.min(1.5, zoom + 0.1))} style={{ width: 32, height: 32, border: "none", background: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", borderRadius: 8 }} onMouseEnter={e => e.currentTarget.style.background = "var(--background)"} onMouseLeave={e => e.currentTarget.style.background = "none"}>+</button>
+          </div>
+          <div style={{ position: "relative" }}>
+            <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", color: "var(--muted)" }}><Plus size={14} style={{ transform: 'rotate(45deg)' }} /></span>
+            <input 
+              type="text" 
+              placeholder="Filter tasks..." 
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ padding: "8px 12px 8px 32px", fontSize: 13, borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", outline: "none", width: 220 }}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div id="tour-kanban-board" className="board-container custom-scrollbar" style={{ display: "flex", overflowX: "auto", gap: 16, paddingBottom: 24, flex: 1 }}>
+        <div style={{ display: "flex", gap: 16, transform: `scale(${zoom})`, transformOrigin: "top left", width: `${100/zoom}%`, height: `${100/zoom}%` }}>
+
       {COLUMNS.map((col) => {
         const colTasks = tasks.filter((t) => t.status === col.id);
         return (
           <div key={col.id} className="column animate-fade-in" style={{ flexShrink: 0, width: 320, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: 16 }}>
             <div className="column-header" title={col.desc} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16, cursor: "help" }}>
-              <div className="column-title" style={{ fontWeight: 800, fontSize: 13, textTransform: "uppercase", display: "flex", alignItems: "center", gap: 8, color: "var(--foreground)" }}>
-                <span style={{ color: "var(--muted)" }}>⋮</span>
-                {col.label}
+              <div className="column-title" style={{ fontWeight: 800, fontSize: 13, textTransform: "capitalize", display: "flex", alignItems: "center", gap: 8, color: "var(--foreground)" }}>
+                {col.label} <span style={{ color: "var(--muted)", fontWeight: 400, fontSize: 12 }}>{colTasks.length}</span>
               </div>
-              <span className="column-count" style={{ background: "var(--muted-bg)", padding: "2px 8px", borderRadius: 12, fontSize: 12, fontWeight: 700 }}>
-                {colTasks.length}
-              </span>
+              <button className="icon-btn" style={{ background: 'none', color: 'var(--muted)' }}><MoreVertical size={14}/></button>
             </div>
 
             {isAdding === col.id ? (
@@ -242,7 +292,7 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                 {can('tasks', 'assignTasks') && (
                   <div style={{ marginBottom: 12 }}>
                     <UserPicker
-                      label="Task Lead (Crown Icon)"
+                      label="Project Lead (Crown Icon)"
                       single
                       selectedUsers={newTaskLead ? [newTaskLead] : []}
                       onSelect={setNewTaskLead}
@@ -251,7 +301,7 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                     />
                     <div style={{ marginTop: 12 }}>
                       <UserPicker
-                        label="Teammates"
+                        label="Team members"
                         selectedUsers={newTaskAssignees}
                         onSelect={u => setNewTaskAssignees([...newTaskAssignees, u])}
                         onRemove={id => setNewTaskAssignees(newTaskAssignees.filter(a => a.id !== id))}
@@ -298,72 +348,56 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
                 }
 
                 return (
-                  <div key={task.id} className="task-card" style={{ background: "var(--background)", padding: 16, borderRadius: 12, border: "1px solid var(--border)", cursor: "pointer", transition: "all 0.2s" }} onClick={() => setSelectedTask(task)}>
-                    <div className="tag-list" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 12 }}>
+                  <motion.div 
+                    key={task.id} 
+                    id={`task-${task.id}`}
+                    layoutId={task.id}
+                    animate={highlighted === task.id ? { 
+                        boxShadow: ["0 0 0px var(--primary)", "0 0 20px var(--primary)", "0 0 0px var(--primary)"],
+                        scale: [1, 1.02, 1],
+                        borderColor: ["var(--border)", "var(--primary)", "var(--border)"]
+                    } : {}}
+                    transition={{ duration: 1, repeat: highlighted === task.id ? Infinity : 0 }}
+                    className="task-card" 
+                    style={{ 
+                        background: "var(--background)", padding: 16, borderRadius: 16, 
+                        border: highlighted === task.id ? "2px solid var(--primary)" : "1px solid var(--border)", 
+                        cursor: "pointer", transition: "all 0.2s", position: "relative",
+                        boxShadow: "0 4px 12px rgba(0,0,0,0.03)"
+                    }} 
+                    onClick={() => setSelectedTask(task)}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 12 }}>
+                        <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>
+                            {new Date(task.deadline || task.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
+                        </span>
+                        <div className="avatar-group" style={{ display: "flex", alignItems: "center" }}>
+                            {task.lead && (
+                                <div key={task.lead.id} style={{ position: 'relative' }}>
+                                    <div style={{ width: 26, height: 26, borderRadius: "50%", background: "var(--primary)", border: "2px solid white", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 9, fontWeight: 800 }}>
+                                    {getInitials(task.lead.name)}
+                                    </div>
+                                    <div style={{ position: 'absolute', top: -4, right: -4, width: 8, height: 8, borderRadius: '50%', background: '#EF4444', border: '1px solid white' }} />
+                                </div>
+                            )}
+                        </div>
+                    </div>
+
+                    <h3 className="task-title" style={{ fontSize: 14, fontWeight: 600, marginBottom: 16, color: "#1e293b", lineHeight: 1.4 }}>{task.title}</h3>
+                    
+                    <div style={{ borderTop: "1px dashed #e2e8f0", paddingTop: 12, marginTop: 12, display: "flex", flexWrap: "wrap", gap: 6 }}>
                       {task.tags?.split(",").map(t => t.trim()).map((tag, i) => (
-                        <span key={i} className={`tag ${statusColors[tag] || 'tag-blue'}`} style={{ fontSize: 10, padding: "2px 8px", borderRadius: 10, background: "var(--muted-bg)", fontWeight: 600 }}>
+                        <span key={i} className={`tag ${statusColors[tag] || 'tag-blue'}`} style={{ fontSize: 10, padding: "3px 8px", borderRadius: 6, fontWeight: 700 }}>
                           {tag}
                         </span>
                       ))}
                       {isOverdue && (
-                        <span title="Missed Deadline!" style={{ display: "flex", alignItems: "center", color: "#ef4444", background: "#ef444420", padding: "2px 6px", borderRadius: 10, fontSize: 10, fontWeight: 800 }}>
-                          <AlertTriangle size={12} style={{ marginRight: 4 }} /> Overdue
+                        <span style={{ display: "flex", alignItems: "center", color: "#ef4444", background: "#fef2f2", padding: "3px 8px", borderRadius: 6, fontSize: 10, fontWeight: 800 }}>
+                          Urgent
                         </span>
                       )}
                     </div>
-
-                    <h3 className="task-title" style={{ fontSize: 14, fontWeight: 700, marginBottom: 6 }}>{task.title}</h3>
-                    
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                        <span style={{ fontSize: 10, color: "var(--muted)" }}>
-                            Added {new Date(task.createdAt).toLocaleDateString()}
-                        </span>
-                    </div>
-
-                    {task.deadline && task.status !== "Completed" && (
-                      <div title={`Deadline Progress`} style={{ marginBottom: 16 }}>
-                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10, fontWeight: 700, marginBottom: 4, color: isOverdue ? "#ef4444" : "var(--muted)" }}>
-                          <span>Deadline</span>
-                          <span>{new Date(task.deadline).toLocaleDateString()}</span>
-                        </div>
-                        <div style={{ width: "100%", background: "var(--muted-bg)", height: 6, borderRadius: 10, overflow: "hidden" }}>
-                          <div style={{ width: `${progress}%`, background: color, height: "100%", transition: "all 0.3s" }} />
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="task-footer" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px solid var(--border)", paddingTop: 12 }}>
-                      <div className="avatar-group" style={{ display: "flex", alignItems: "center", marginLeft: 4 }}>
-                        {task.lead && (
-                          <div title={`Lead: ${task.lead.name}`} style={{ position: "relative", zIndex: 10 }}>
-                            <div style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(135deg, #f59e0b, #d97706)", border: "2px solid var(--background)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 900, boxShadow: "0 2px 5px rgba(245, 158, 11, 0.3)" }}>
-                              {task.lead.name?.[0].toUpperCase()}
-                            </div>
-                            <div style={{ position: "absolute", top: -4, right: -4, background: "white", borderRadius: "50%", width: 14, height: 14, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid #fef3c7" }}>
-                              <Crown size={10} color="#d97706" fill="#d97706" />
-                            </div>
-                          </div>
-                        )}
-                        {task.assignees?.map((user) => (
-                          <div key={user.id} title={user.name || "User"} style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--primary)", border: "2px solid var(--background)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700, marginLeft: task.lead ? -6 : 0 }}>
-                            {user.image ? <img src={user.image} alt="Avatar" style={{width: 20, height: 20, borderRadius: "50%"}} /> : user.name?.[0].toUpperCase() || user.email?.[0].toUpperCase()}
-                          </div>
-                        ))}
-                      </div>
-                      
-                      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: "var(--muted)", fontWeight: 600 }}>
-                            <MessageSquare size={14} /> {task.comments?.length || 0}
-                          </div>
-                      </div>
-                    </div>
-
-                    {task.status !== "Completed" && can('tasks', 'editTasks') && (
-                        <button onClick={(e) => { e.stopPropagation(); handleCompleteTask(task); }} style={{ width: "100%", marginTop: 12, padding: "6px", background: "var(--primary-light)", color: "var(--primary)", border: "none", borderRadius: 8, fontSize: 11, fontWeight: 700, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, cursor: "pointer" }}>
-                            <CheckCircle size={14} /> Mark Complete <ChevronRight size={14}/>
-                        </button>
-                    )}
-                  </div>
+                  </motion.div>
                 );
               })}
             </div>
@@ -371,92 +405,124 @@ export default function KanbanBoard({ initialTasks, projectId }: { initialTasks:
         );
       })}
 
-      {/* Task Details Modal */}
+      {/* Expanded Task Modal (Image 2 Style) */}
+      <AnimatePresence>
       {selectedTask && (
-        <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
-            <div className="animate-slide-in-right" style={{ background: "var(--surface)", width: "100%", maxWidth: 500, height: "100%", borderLeft: "1px solid var(--border)", display: "flex", flexDirection: "column", boxShadow: "-20px 0 50px rgba(0,0,0,0.2)" }}>
-                <div style={{ padding: "24px", borderBottom: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(15, 23, 42, 0.6)", backdropFilter: "blur(8px)", display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+            <motion.div 
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                style={{ background: "#FFFFFF", width: "100%", maxWidth: 1000, borderRadius: 24, overflow: "hidden", display: "flex", flexDirection: "column", boxShadow: "0 50px 100px -20px rgba(0,0,0,0.3)" }}
+            >
+                {/* Modal Header */}
+                <div style={{ padding: "16px 32px", borderBottom: "1px solid #f1f5f9", display: "flex", justifyContent: "space-between", alignItems: "center", background: "#f8fafc" }}>
+                    <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
+                        <div style={{ borderBottom: "2px solid #3b82f6", paddingBottom: 4 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: "#1e293b", textTransform: "uppercase" }}>
+                                {new Date(selectedTask.deadline || selectedTask.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })}
+                            </span>
+                        </div>
+                        <div style={{ opacity: 0.5 }}>
+                            <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>$ PROJECT BUDGET</span>
+                        </div>
+                    </div>
                     <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-                        <span style={{ fontSize: 12, fontWeight: 800, background: "var(--primary-light)", color: "var(--primary)", padding: "4px 10px", borderRadius: 12, textTransform: "uppercase" }}>{selectedTask.status}</span>
-                        <span style={{ fontSize: 14, fontWeight: 700, color: "var(--muted)" }}>Task Details</span>
+                        <div style={{ textAlign: 'right', marginRight: 4 }}>
+                            <div style={{ fontSize: 13, fontWeight: 800, color: "#1e293b" }}>{selectedTask.lead?.name}</div>
+                            <div style={{ fontSize: 10, fontWeight: 700, color: "#94a3b8", textTransform: 'uppercase' }}>Project Lead</div>
+                        </div>
+                        <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#3b82f6", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800 }}>
+                            {selectedTask.lead?.name?.[0].toUpperCase()}
+                        </div>
+                        <button onClick={() => setSelectedTask(null)} style={{ marginLeft: 16, background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}><X size={24}/></button>
                     </div>
-                    <button className="icon-btn" onClick={() => setSelectedTask(null)}><X size={20} /></button>
                 </div>
-                
-                <div style={{ flex: 1, overflowY: "auto", padding: 24 }}>
-                    <h2 style={{ fontSize: 24, fontWeight: 800, marginBottom: 16 }}>{selectedTask.title}</h2>
-                    <p style={{ fontSize: 14, color: "var(--foreground)", background: "var(--muted-bg)", padding: 16, borderRadius: 12, lineHeight: 1.6, marginBottom: 32 }}>
-                        {selectedTask.description || "No description provided."}
-                    </p>
 
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 32 }}>
-                        <div style={{ border: "1px solid var(--border)", padding: 16, borderRadius: 12 }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}><Calendar size={14}/> Created</div>
-                            <div style={{ fontSize: 14, fontWeight: 600 }}>{new Date(selectedTask.createdAt).toLocaleString()}</div>
+                <div style={{ display: "flex", flex: 1, height: 600 }}>
+                    {/* Left Panel: Description */}
+                    <div style={{ width: "35%", borderRight: "1px solid #f1f5f9", padding: 40, display: "flex", flexDirection: "column", gap: 32 }}>
+                        <div style={{ display: "flex", gap: 12 }}>
+                            <button className="icon-btn" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', width: 32, height: 32 }}><Paperclip size={14}/></button>
+                            <button className="icon-btn" style={{ background: '#f8fafc', border: '1px solid #e2e8f0', width: 32, height: 32 }}><Users size={14}/></button>
                         </div>
-                        <div style={{ border: "1px solid var(--border)", padding: 16, borderRadius: 12 }}>
-                            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--muted)", textTransform: "uppercase", marginBottom: 8, display: "flex", alignItems: "center", gap: 6 }}><Clock size={14}/> Deadline</div>
-                            <div style={{ fontSize: 14, fontWeight: 600 }}>{selectedTask.deadline ? new Date(selectedTask.deadline).toLocaleString() : "None"}</div>
+
+                        <div>
+                            <h2 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", marginBottom: 20, lineHeight: 1.3 }}>{selectedTask.title}</h2>
+                            <p style={{ fontSize: 14, color: "#64748b", lineHeight: 1.8 }}>
+                                {selectedTask.description || "Project details and client requirements will appear here."}
+                                <br/><br/>
+                                Once complete, the project will be moved to final review.
+                            </p>
+                        </div>
+
+                        <div style={{ display: "flex", gap: 8 }}>
+                             {selectedTask.tags?.split(",").map((t: string, i: number) => (
+                                 <span key={i} style={{ background: '#eff6ff', color: '#1d4ed8', padding: '6px 16px', borderRadius: 8, fontSize: 12, fontWeight: 700 }}>{t.trim()}</span>
+                             ))}
                         </div>
                     </div>
 
-                    <h4 style={{ fontSize: 13, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}><Users size={16}/> Assignees</h4>
-                    <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 32 }}>
-                        {selectedTask.assignees?.map(u => (
-                            <div key={u.id} style={{ display: "flex", alignItems: "center", gap: 8, background: "var(--muted-bg)", padding: "6px 12px", borderRadius: 20, border: "1px solid var(--border)" }}>
-                                <div style={{ width: 20, height: 20, borderRadius: "50%", background: "var(--primary)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 800 }}>
-                                    {u.name?.[0].toUpperCase()}
-                                </div>
-                                <span style={{ fontSize: 13, fontWeight: 600 }}>{u.name}</span>
-                            </div>
-                        ))}
-                    </div>
+                    {/* Right Panel: Discussion (Image 2) */}
+                    <div style={{ background: "#f8fafc", flex: 1, display: "flex", flexDirection: "column" }}>
+                        <div style={{ flex: 1, overflowY: "auto", padding: 40, display: "flex", flexDirection: "column", gap: 24 }}>
+                             <div style={{ textAlign: "center", position: "relative", margin: "20px 0" }}>
+                                <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: "1px", background: "#e2e8f0" }} />
+                                <span style={{ position: "relative", background: "#f8fafc", padding: "0 16px", fontSize: 11, fontWeight: 800, color: "#94a3b8", textTransform: "uppercase" }}>NEW DISCUSSION</span>
+                             </div>
 
-                    <h4 style={{ fontSize: 13, fontWeight: 800, color: "var(--muted)", textTransform: "uppercase", marginBottom: 16, display: "flex", alignItems: "center", gap: 8 }}><MessageSquare size={16}/> Discussion</h4>
-                    <div style={{ display: "flex", flexDirection: "column", gap: 16, marginBottom: 24 }}>
-                        {selectedTask.comments?.map(c => (
-                            <div key={c.id} style={{ background: "var(--muted-bg)", padding: 16, borderRadius: 12, border: "1px solid var(--border)" }}>
-                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
-                                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                        <div style={{ width: 20, height: 20, borderRadius: "50%", background: "var(--primary)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>
-                                            {c.author.name?.[0].toUpperCase()}
+                             {selectedTask.comments?.map((c: TaskComment) => (
+                                <div key={c.id} style={{ alignSelf: c.author.id === session?.user?.id ? "flex-end" : "flex-start", maxWidth: "80%" }}>
+                                    <div style={{ display: "flex", gap: 12, flexDirection: c.author.id === session?.user?.id ? "row-reverse" : "row" }}>
+                                        <div style={{ width: 32, height: 32, borderRadius: "50%", background: "#3b82f6", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 800, flexShrink: 0 }}>
+                                            {getInitials(c.author.name)}
                                         </div>
-                                        <span style={{ fontSize: 13, fontWeight: 700 }}>{c.author.name}</span>
+                                        <div style={{ background: "white", padding: 20, borderRadius: 20, border: "1px solid #e2e8f0", boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)" }}>
+                                            <p style={{ margin: 0, fontSize: 13, color: "#334155", lineHeight: 1.5 }}>{c.content}</p>
+                                        </div>
                                     </div>
-                                    <span style={{ fontSize: 11, color: "var(--muted)", fontWeight: 500 }}>{new Date(c.createdAt).toLocaleString()}</span>
+                                    <div style={{ textAlign: c.author.id === session?.user?.id ? "right" : "left", marginTop: 8, fontSize: 10, fontWeight: 700, color: "#94a3b8" }}>{new Date(c.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • REPLY</div>
                                 </div>
-                                <p style={{ fontSize: 14, color: "var(--foreground)", whiteSpace: "pre-wrap", margin: 0 }}>{c.content}</p>
-                            </div>
-                        ))}
-                        {(!selectedTask.comments || selectedTask.comments.length === 0) && (
-                            <div style={{ fontSize: 13, color: "var(--muted)", fontStyle: "italic", textAlign: "center", padding: 24 }}>No comments yet. Start the discussion!</div>
-                        )}
-                    </div>
-                </div>
+                             ))}
+                             
+                             {(!selectedTask.comments || selectedTask.comments.length === 0) && (
+                                 <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+                                     <MessageSquare size={48} style={{ opacity: 0.1, marginBottom: 16 }} />
+                                     <p style={{ fontSize: 14, fontWeight: 600 }}>Start the discussion for this task</p>
+                                 </div>
+                             )}
+                        </div>
 
-                <div style={{ padding: 24, borderTop: "1px solid var(--border)", background: "var(--background)" }}>
-                    <div style={{ display: "flex", gap: 12 }}>
-                        <textarea 
-                            rows={2}
-                            placeholder="Add a comment..."
-                            value={commentText}
-                            onChange={(e) => setCommentText(e.target.value)}
-                            style={{ flex: 1, padding: 12, borderRadius: 12, border: "1px solid var(--border)", background: "var(--surface)", fontSize: 13, outline: "none", resize: "none" }}
-                            onKeyDown={e => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                    e.preventDefault();
-                                    handlePostComment();
-                                }
-                            }}
-                        />
-                        <button onClick={handlePostComment} className="btn btn-primary" style={{ padding: "0 20px", borderRadius: 12 }}>
-                            <Send size={18} />
-                        </button>
+                        {/* Comment Input */}
+                        <div style={{ padding: "24px 40px", background: "white", borderTop: "1px solid #f1f5f9" }}>
+                            <div style={{ background: "#f8fafc", borderRadius: 16, padding: "12px 20px", display: "flex", alignItems: "center", gap: 16 }}>
+                                <textarea 
+                                    rows={1}
+                                    placeholder="Type your message..."
+                                    value={commentText}
+                                    onChange={(e) => setCommentText(e.target.value)}
+                                    style={{ flex: 1, background: "none", border: "none", outline: "none", fontSize: 14, fontWeight: 600, color: "#1e293b", resize: "none" }}
+                                    onKeyDown={e => {
+                                        if (e.key === 'Enter' && !e.shiftKey) {
+                                            e.preventDefault();
+                                            handlePostComment();
+                                        }
+                                    }}
+                                />
+                                <div style={{ display: "flex", gap: 12 }}>
+                                    <button style={{ background: "none", border: "none", color: "#94a3b8", cursor: "pointer" }}><Paperclip size={18}/></button>
+                                    <button onClick={handlePostComment} style={{ background: "none", border: "none", color: "#3b82f6", cursor: "pointer" }}><Send size={18} /></button>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </motion.div>
         </div>
       )}
+      </AnimatePresence>
+      </div>
     </div>
+  </div>
   );
 }

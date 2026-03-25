@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
-import { Shield, Users, Download, Calendar, ChevronLeft, ChevronRight, Check, X, AlertCircle, Clock, BarChart2, PieChart, TrendingUp, Info } from "lucide-react";
+import { Shield, Users, Download, Calendar, ChevronLeft, ChevronRight, Check, X, AlertCircle, Clock, BarChart2, PieChart, TrendingUp, Info, FileSpreadsheet, Download as DownloadIcon } from "lucide-react";
+import Image from "next/image";
 
 interface TeamMember {
   id: string;
@@ -196,8 +197,34 @@ export default function TeamDashboardPage() {
               </select>
             </div>
           )}
-          <button className="btn btn-outline" onClick={handleExportTeam}>
-            <Download size={16} /> Export Detailed Report
+          <div style={{ display: "flex", gap: 8 }}>
+            <button 
+                className="btn btn-outline" 
+                onClick={handleExportTeam}
+                title="Export as XLSX"
+                style={{ fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}
+            >
+                <FileSpreadsheet size={16} /> XLSX
+            </button>
+            <button 
+                className="btn btn-outline" 
+                onClick={() => window.open((isAdmin && selectedDept ? `/api/daily-tracker/export?dept=${encodeURIComponent(selectedDept)}` : "/api/daily-tracker/export") + "&format=html", "_blank")}
+                title="Download as HTML"
+                style={{ fontSize: 13, fontWeight: 700, display: "flex", alignItems: "center", gap: 6 }}
+            >
+                <DownloadIcon size={16} /> HTML
+            </button>
+          </div>
+          <button 
+            className="btn btn-outline" 
+            onClick={() => {
+              if (confirm("Link & Sync department data with Google Drive and Sheets?\n\nThis will export active projects and member tasks to your department's shared workspace.")) {
+                window.location.href = "/api/reports/google-sync";
+              }
+            }}
+            style={{ color: "#34a853", borderColor: "#34a853" }}
+          >
+             <img src="https://www.google.com/favicon.ico" alt="G" width={14} height={14} style={{ marginRight: 6 }} /> Google Sync
           </button>
           <button className="btn btn-primary" onClick={() => setShowAnalytics(true)} style={{ gap: 8 }}>
             <BarChart2 size={16} /> Analytics
@@ -286,8 +313,9 @@ export default function TeamDashboardPage() {
                                 </span>
                             </td>
                             <td style={{ padding: "16px 20px", textAlign: "center" }}>
-                                <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
-                                    <button className="icon-btn" title="Download Excel" onClick={() => handleExportIndividual(member.id)}><Download size={16} /></button>
+                                <div style={{ display: "flex", gap: 6, justifyContent: "center" }}>
+                                    <button className="icon-btn" title="Export XLSX" onClick={() => handleExportIndividual(member.id)}><FileSpreadsheet size={16} /></button>
+                                    <button className="icon-btn" title="Download HTML" onClick={() => window.open(`/api/daily-tracker/export?userId=${member.id}&format=html`, "_blank")}><DownloadIcon size={16} /></button>
                                     <button className="icon-btn" title="View Tracker History" onClick={() => setSelectedUser(member.id)}><Calendar size={16} /></button>
                                 </div>
                             </td>

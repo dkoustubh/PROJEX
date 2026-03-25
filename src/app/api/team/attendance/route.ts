@@ -30,7 +30,7 @@ export async function GET(req: Request) {
           userId: targetUserId,
           date: { gte: startDate, lte: endDate }
         },
-        select: { date: true, userId: true, workStatus: true }
+        select: { date: true, userId: true, workStatus: true, leaveType: true }
       }),
       (prisma as any).holiday.findMany({
         where: {
@@ -40,10 +40,10 @@ export async function GET(req: Request) {
     ]);
 
     // Build a Set of dates where tracker was filled per user
-    const filledDates = new Map<string, { filled: boolean, workStatus: string }>();
+    const filledDates = new Map<string, { filled: boolean, workStatus: string, leaveType?: string }>();
     entries.forEach((e: any) => {
       const dateStr = `${new Date(e.date).getFullYear()}-${String(new Date(e.date).getMonth() + 1).padStart(2, '0')}-${String(new Date(e.date).getDate()).padStart(2, '0')}`;
-      filledDates.set(dateStr, { filled: true, workStatus: e.workStatus });
+      filledDates.set(dateStr, { filled: true, workStatus: e.workStatus, leaveType: e.leaveType });
     });
 
     const holidayMap = new Map<string, any>();
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const daysInMonth = endDate.getDate();
-    const calendar: { date: string; dayOfWeek: number; status: string; holidayTitle?: string }[] = [];
+    const calendar: { date: string; dayOfWeek: number; status: string; holidayTitle?: string; leaveType?: string }[] = [];
 
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
@@ -87,10 +87,10 @@ export async function GET(req: Request) {
       }
 
       const info = filledDates.get(dateStr);
-      if (info?.workStatus === 'ABSENT') {
-         calendar.push({ date: dateStr, dayOfWeek, status: "absent_marked" });
+      if (info?.workStatus === 'ABSENT' || (info?.filled && info?.workStatus === 'LEAVE')) {
+         calendar.push({ date: dateStr, dayOfWeek, status: info.workStatus === 'ABSENT' ? 'absent_marked' : 'leave_marked', leaveType: info.leaveType });
       } else if (info?.filled) {
-         calendar.push({ date: dateStr, dayOfWeek, status: "present" });
+         calendar.push({ date: dateStr, dayOfWeek, status: "present", leaveType: info.leaveType });
       } else {
          calendar.push({ date: dateStr, dayOfWeek, status: "absent" });
       }

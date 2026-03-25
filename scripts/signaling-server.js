@@ -248,14 +248,15 @@ io.on("connection", (socket) => {
       const target = users.get(message.receiverId);
       if (target) {
         console.log(`[DM] Found target socket: ${target.socketId} for user ${message.receiverId}`);
+        
+        // Manual notification removed: API handles this via Redis now
+        /*
         io.to(target.socketId).emit("notification:new", {
            id: `msg-${message.id}-${Date.now()}`,
-           type: "MESSAGE",
-           message: `DM from ${userName || 'Someone'}: ${message.content.substring(0, 40)}...`,
-           link: `/chat?userId=${userId}`,
-           read: false,
-           createdAt: new Date().toISOString()
+           ...
         });
+        */
+
         // IMPORTANT: Also emit the actual message object for real-time DM push without refresh
         io.to(target.socketId).emit("chat:message", message);
         // Also emit a specific chat refresh in case they are already on the chat page but another tab
@@ -309,20 +310,9 @@ io.on("connection", (socket) => {
     targetIds.forEach(tid => {
       const target = users.get(tid);
       if (target) {
-        // Emit task event for layout refresh
+        // Only emit task event for layout refresh/sync
         io.to(target.socketId).emit("task:assigned", task);
-        
-        // Emit notification event for toast + bell
-        io.to(target.socketId).emit("notification:new", {
-          id: `task-assign-${task.id}`,
-          type: "TASK_ASSIGNED",
-          message: `${userName || 'Someone'} assigned you a new task: ${task.title}`,
-          link: `/dashboard?filter=my-tasks`,
-          read: false,
-          createdAt: new Date().toISOString()
-        });
-        
-        console.log(`[REALTIME-TASK] Sent notification to ${tid} for: ${task.title}`);
+        console.log(`[REALTIME-TASK] Sync event sent to ${tid} for: ${task.title}`);
       }
     });
   });
@@ -335,20 +325,28 @@ io.on("connection", (socket) => {
       task.assignees.forEach(a => { if (a.id && a.id !== userId) targetIds.add(a.id); });
     }
     if (task.leadId && task.leadId !== userId) targetIds.add(task.leadId);
+  });
+  
+  socket.on("task:activity", (data) => {
+    const { userName, taskTitle, oldStatus, newStatus, projectId } = data;
+    const logMsg = `${userName} updated Kanban: ${oldStatus} → ${newStatus}. Task: ${taskTitle}`;
+    console.log(`[ACTIVITY] ${logMsg}`);
 
-    targetIds.forEach(tid => {
-      const target = users.get(tid);
-      if (target) {
-        io.to(target.socketId).emit("notification:new", {
-          id: `task-update-${task.id}-${Date.now()}`,
-          type: "TASK_ASSIGNED",
-          message: `${userName || 'Someone'} updated task: ${task.title}`,
-          link: `/dashboard?filter=my-tasks`,
-          read: false,
-          createdAt: new Date().toISOString()
+    // Broadcast log to HODs and Admins
+    for (const [uid, info] of users.entries()) {
+      if (info.role === 'HOD' || info.role === 'ADMIN') {
+        io.to(info.socketId).emit("notification:new", {
+           id: `activity-${Date.now()}`,
+           type: "TASK_ACTIVITY",
+           message: logMsg,
+           link: `/projects/${projectId}`,
+           read: false,
+           createdAt: new Date().toISOString()
         });
+        // Also emit raw event for specific UI logs
+        io.to(info.socketId).emit("task:activity", data);
       }
-    });
+    }
   });
 
   socket.on("task:delete", (data) => {

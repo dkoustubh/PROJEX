@@ -38,7 +38,7 @@ export async function POST(req: Request) {
           userId: u.id,
           type: "REMINDER_ALERT",
           message: "CRITICAL: Urgent Department Activity Reminder! Please log your Tasks instantly.",
-          link: "/tracker",
+          link: `/tracker?date=${new Date().toISOString().split('T')[0]}`,
           read: false
         }))
       });

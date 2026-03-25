@@ -13,9 +13,13 @@ export async function GET(req: Request) {
     const { searchParams } = new URL(req.url);
     const targetDept = searchParams.get("dept");
 
-    // Get team members
+    // Get team members - Include HODs so department heads can see everyone in their unit
     const allUsers = await prisma.user.findMany({
-      where: { approvalStatus: "APPROVED", role: "USER" },
+      where: { 
+        approvalStatus: "APPROVED",
+        // Admin sees everyone, HOD sees everyone in their dept
+        role: { in: ["USER", "HOD"] }
+      },
       select: { id: true, name: true, employeeId: true, department: true, role: true }
     });
 

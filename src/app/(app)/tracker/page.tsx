@@ -5,14 +5,14 @@ import { useSession } from "next-auth/react";
 import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { usePerms } from "@/context/PermissionContext";
 
-import { 
-  Plus, Download, Clock, FileText, Calendar, Users, 
+import { Plus, Download, Clock, FileText, Calendar, Users, 
   ChevronDown, CheckCircle, AlertCircle, Send,
   X, ArrowRight, MessageSquare, List, Info, ChevronLeft, ChevronRight, Search,
-  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck, Edit2, BarChart3
+  CheckCircle2, Activity, ArrowRightCircle, LayoutGrid, FileSpreadsheet, FileText as Pdf, TrendingUp, UserCheck, Edit2, BarChart3, Download as DownloadIcon
 } from "lucide-react";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
+import { downloadAsHtml } from "@/lib/utils";
 
 const SEED_HOLIDAYS = [
   { date: '2026-01-26', title: 'Republic Day' },
@@ -702,22 +702,30 @@ export default function DailyTrackerPage() {
             ))}
           </div>
           <div style={{ display: "flex", gap: 8, paddingLeft: 12, borderLeft: "1px solid var(--border)" }}>
+            {can('tracker', 'exportReports') && (
+              <div style={{ display: "flex", gap: 6 }}>
+                <button 
+                  onClick={downloadTeamReportXlsx}
+                  title="Export as XLSX"
+                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", background: "#1e293b", border: "none", borderRadius: 12, fontSize: 10, fontWeight: 900, cursor: "pointer", color: "#fff" }}
+                >
+                  <FileSpreadsheet size={14} /> XLSX
+                </button>
+                <button 
+                  onClick={() => window.location.href = `/api/reports/tracker?month=${calMonth}&year=${calYear}${selectedDept ? `&dept=${selectedDept}` : ''}&format=html`}
+                  title="Download as HTML"
+                  style={{ display: "flex", alignItems: "center", gap: 6, padding: "10px 14px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, fontSize: 10, fontWeight: 900, cursor: "pointer", color: "#1e293b" }}
+                >
+                  <DownloadIcon size={14} /> HTML
+                </button>
+              </div>
+            )}
             <button 
               onClick={() => { setShowTeamGridModal(true); fetchTeamStats(); }}
-              className="btn-ghost" 
-              style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 900, padding: "6px 12px", borderRadius: 10, background: "#f8fafc", color: "#334155" }}
+              style={{ padding: "10px 16px", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 12, fontSize: 10, fontWeight: 900, cursor: "pointer", color: "#1e293b" }}
             >
-              <LayoutGrid size={14} /> COMPLIANCE OVERVIEW
+              COMPLIANCE
             </button>
-            {can('tracker', 'exportReports') && (
-              <button 
-                onClick={downloadTeamReportXlsx}
-                className="btn-ghost" 
-                style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 10, fontWeight: 900, padding: "6px 12px", borderRadius: 10, background: "#ecfdf5", color: "#059669", border: "1px solid #10b98130" }}
-              >
-                <FileSpreadsheet size={14} /> EXPORT ALL DATA
-              </button>
-            )}
           </div>
 
         </div>
@@ -1377,11 +1385,27 @@ export default function DailyTrackerPage() {
                   <div style={{ display: "flex", gap: 10 }}>
                     <button 
                         onClick={() => window.location.href = `/api/reports/tracker?${advFilterStart && advFilterEnd ? `startDate=${advFilterStart}&endDate=${advFilterEnd}` : `month=${complianceMonth}&year=${complianceYear}`}${selectedDept ? `&dept=${selectedDept}` : ''}`}
+                        title="Export as XLSX"
                         style={{ padding: "10px 16px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
                     >
-                        <FileSpreadsheet size={16} /> Export to Excel
+                        <FileSpreadsheet size={16} /> XLSX
                     </button>
-                    <button onClick={() => setShowTeamGridModal(false)} style={{ width: 40, height: 40, borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 2px 4px rgba(0,0,0,0.02)", color: "#64748b" }}><X size={20} /></button>
+                    <button 
+                        onClick={() => window.location.href = `/api/reports/tracker?${advFilterStart && advFilterEnd ? `startDate=${advFilterStart}&endDate=${advFilterEnd}` : `month=${complianceMonth}&year=${complianceYear}`}${selectedDept ? `&dept=${selectedDept}` : ''}&format=html`}
+                        title="Download as HTML"
+                        style={{ padding: "10px 16px", background: "#f8fafc", color: "#1e293b", border: "1px solid #e2e8f0", borderRadius: 12, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+                    >
+                        <DownloadIcon size={16} /> HTML
+                    </button>
+                    <button 
+                        onClick={() => setShowTeamGridModal(false)} 
+                        title="Close Compliance Health"
+                        style={{ width: 42, height: 42, borderRadius: 14, border: "1px solid #fecaca", background: "#fef2f2", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", boxShadow: "0 4px 12px rgba(239, 68, 68, 0.1)", color: "#ef4444", transition: "all 0.2s" }}
+                        onMouseEnter={e => { e.currentTarget.style.background = "#fee2e2"; e.currentTarget.style.transform = "scale(1.05)"; }}
+                        onMouseLeave={e => { e.currentTarget.style.background = "#fef2f2"; e.currentTarget.style.transform = "scale(1)"; }}
+                    >
+                        <X size={22} strokeWidth={2.5} />
+                    </button>
                   </div>
               </div>
 
@@ -1414,15 +1438,24 @@ export default function DailyTrackerPage() {
                                       </div>
                                   </div>
 
-                                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                                  <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 6 }}>
                                       <button 
                                         onClick={() => downloadUserReportXlsx(u.id)}
+                                        title="Export as XLSX"
                                         style={{ padding: "10px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", color: "#334155", fontSize: 10, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
                                       >
-                                          <FileSpreadsheet size={12} /> EXCEL
+                                          <FileSpreadsheet size={12} /> XLSX
+                                      </button>
+                                      <button 
+                                        onClick={() => window.location.href = `/api/reports/tracker?userId=${u.id}&month=${complianceMonth}&year=${complianceYear}&format=html`}
+                                        title="Download as HTML"
+                                        style={{ padding: "10px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", color: "#334155", fontSize: 10, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
+                                      >
+                                          <DownloadIcon size={12} /> HTML
                                       </button>
                                       <button 
                                         onClick={() => downloadUserReportPdf(u.id, u.name)}
+                                        title="Export as PDF"
                                         style={{ padding: "10px", borderRadius: 12, border: "1px solid #e2e8f0", background: "#fff", color: "#334155", fontSize: 10, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}
                                       >
                                           <Pdf size={12} /> PDF

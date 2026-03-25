@@ -3,7 +3,7 @@
 import { useSession, signOut } from "next-auth/react";
 import { useEffect, useState, useRef } from "react";
 import { redirect } from "next/navigation";
-import { LogOut, Monitor, Settings, Zap, BarChart, Crown, Users, Phone, Mail, Globe, Check, X } from "lucide-react";
+import { LogOut, Monitor, Settings, Zap, BarChart, Crown, Users, Check, X } from "lucide-react";
 import Avatar from "./Avatar";
 
 const DEPT_ICONS: Record<string, any> = {
@@ -194,18 +194,6 @@ export function UserProfileHeader() {
             <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 2 }}>
               {displayEmail}
             </div>
-          <button 
-            onClick={() => { setIsOpen(false); setShowIntegrationsModal(true); }}
-            style={{
-              width: '100%', padding: '10px 12px', border: 'none', background: 'transparent',
-              color: 'var(--foreground)', borderRadius: '10px', fontSize: 13, fontWeight: 700,
-              cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, transition: 'all 0.2s', marginBottom: 8
-            }}
-            onMouseEnter={e => e.currentTarget.style.background = 'var(--muted-bg)'}
-            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-          >
-            <Globe size={16} color="var(--primary)" /> Link Contact Hooks
-          </button>
           </div>
           <button 
             onClick={async () => {
@@ -237,53 +225,9 @@ export function UserProfileHeader() {
             onMouseEnter={e => e.currentTarget.style.background = '#fee2e2'}
             onMouseLeave={e => e.currentTarget.style.background = '#fef2f2'}
           >
-            <LogOut size={16} /> Logout out of App
+            <LogOut size={16} /> Logout
           </button>
         </div>
-      )}
-
-      {/* SELF-SERVICE INTEGRATION MODAL */}
-      {showIntegrationsModal && (
-         <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: "rgba(0,0,0,0.6)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <div style={{ background: "var(--surface)", width: 400, borderRadius: 24, padding: 32, boxShadow: "0 25px 50px rgba(0,0,0,0.2)" }}>
-               <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 800, color: "var(--foreground)" }}>Contact Integrations</h3>
-               <p style={{ margin: "0 0 24px", fontSize: 13, color: "var(--muted)" }}>Bind your phone number and email to receive absolute real-time pushed alerts directly to WhatsApp and Microsoft Teams.</p>
-               
-               <div style={{ marginBottom: 16 }}>
-                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 800, color: "var(--muted)", marginBottom: 8 }}><Mail size={14}/> Microsoft Accounts Identity</label>
-                 <input 
-                   placeholder="e.g. vedang@proact.com" 
-                   value={emailState}
-                   onChange={e => setEmailState(e.target.value)}
-                   style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--background)", color: "var(--foreground)", fontSize: 14, outline: "none" }}
-                 />
-               </div>
-
-               <div style={{ marginBottom: 24 }}>
-                 <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 800, color: "var(--muted)", marginBottom: 8 }}><Phone size={14}/> OpenClaw WhatsApp Target</label>
-                 <input 
-                   placeholder="+1234567890" 
-                   value={phoneState}
-                   onChange={e => setPhoneState(e.target.value)}
-                   style={{ width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border)", background: "var(--background)", color: "var(--foreground)", fontSize: 14, outline: "none" }}
-                 />
-               </div>
-
-               <div style={{ display: "flex", gap: 12 }}>
-                 <button onClick={() => setShowIntegrationsModal(false)} style={{ flex: 1, padding: "12px", background: "var(--muted-bg)", color: "var(--foreground)", border: "none", borderRadius: 12, fontWeight: 700, cursor: "pointer" }}>Cancel</button>
-                 <button 
-                    onClick={async () => {
-                       await fetch("/api/users/profile", {
-                          method: "PATCH", headers: {"Content-Type": "application/json"},
-                          body: JSON.stringify({ email: emailState, phone: phoneState })
-                       });
-                       setShowIntegrationsModal(false);
-                    }} 
-                    style={{ flex: 1, padding: "12px", background: "var(--primary)", color: "white", border: "none", borderRadius: 12, fontWeight: 700, cursor: "pointer" }}
-                 >Save Bindings</button>
-               </div>
-            </div>
-         </div>
       )}
 
       <style jsx>{`

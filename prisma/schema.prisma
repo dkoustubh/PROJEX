@@ -150,6 +150,7 @@ model Project {
   updatedAt      DateTime @updatedAt
   department     String?
   onboardedDepts String   @default("[]")
+  pinnedDepts    String   @default("[]")
   owner          User     @relation(fields: [ownerId], references: [id])
   tasks          Task[]
 }
@@ -212,9 +213,11 @@ model TaskComment {
 model DailyTracker {
   id          String   @id @default(cuid())
   date        DateTime @default(now())
-  projectCode String
-  hours       Float
-  summary     String
+  punchIn     String?  @default("09:00 AM")
+  punchOut    String?  @default("05:30 PM")
+  projectCode String?  // Keep for legacy, but we'll use entries
+  hours       Float?   // Total hours today
+  summary     String?
   workStatus  String   @default("COMPLETED")
   userId      String
   createdAt   DateTime @default(now())
@@ -222,7 +225,20 @@ model DailyTracker {
   blockage    String?
   version     Int      @default(1)
   filePath    String?
+  shortLeave  Boolean  @default(false)
+  leaveType   String?  // FIRST_HALF, SECOND_HALF, FULL
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries     TrackerProjectEntry[]
+}
+
+model TrackerProjectEntry {
+  id             String       @id @default(cuid())
+  projectCode    String
+  hours          Float
+  summary        String
+  workStatus     String       @default("COMPLETED")
+  dailyTrackerId String
+  dailyTracker   DailyTracker @relation(fields: [dailyTrackerId], references: [id], onDelete: Cascade)
 }
 
 model MicroTeam {

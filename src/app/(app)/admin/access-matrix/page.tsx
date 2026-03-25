@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import {
@@ -51,13 +53,25 @@ const PERM_LABELS: Record<string, string> = {
 };
 
 export default function AccessMatrixPage() {
-  const { data: session } = useSession();
+  const [mounted, setMounted] = useState(false);
+  const { data: session, status } = useSession();
   const [users, setUsers] = useState<any[]>([]);
   const [defaults, setDefaults] = useState<any>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const [selectedDept, setSelectedDept] = useState("");
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
+    if (status === "unauthenticated") {
+      // Redirect or handle
+    }
+  }, [status]);
+
   const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
   const [searchText, setSearchText] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
@@ -207,6 +221,8 @@ export default function AccessMatrixPage() {
     });
     return { on, total };
   };
+
+  if (!mounted) return null;
 
   return (
     <div style={{ padding: "32px 40px", maxWidth: 1400, margin: "0 auto", width: "100%", display: "flex", flexDirection: "column" }}>

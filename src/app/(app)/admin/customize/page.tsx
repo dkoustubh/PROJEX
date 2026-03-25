@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useState, useRef } from "react";
 import { UploadCloud, Image as ImageIcon, Phone, Monitor, Settings } from "lucide-react";
 import { useSession } from "next-auth/react";

@@ -222,8 +222,7 @@ export default function ChatPage() {
           if (prev.find(m => m.id === msg.id)) return prev;
           return [...prev, msg];
         });
-        // Play sound for incoming message only if not me
-        if (msg.sender.id !== session.user.id) playSound();
+        // Sound handled by global NotificationBell
       }
     };
 
@@ -253,9 +252,8 @@ export default function ChatPage() {
     };
 
     const handleNewSocketNotification = (notif: any) => {
-        // Just play sound and refresh message count if it's a message
+        // Just refresh message content if it's a message
         if (notif.type === 'MESSAGE') { 
-            playSound();
             fetchMessages(); 
         }
     };

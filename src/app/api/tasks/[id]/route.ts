@@ -1,11 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import prisma from "@/lib/prisma";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import { invalidateCache, invalidateCachePattern } from "@/lib/redis";
 
 export async function PATCH(
-  req: Request,
+  req: NextRequest,
   { params }: any
 ) {
   try {
@@ -65,7 +65,6 @@ export async function PATCH(
       else if (oldTask) oldTask.assignees.forEach(a => allUserIds.add(a.id));
       if (oldTask?.leadId) allUserIds.add(oldTask.leadId);
 
-      // If status changed, notify everyone
       if (status && status !== oldTask?.status) {
         const statusMap: any = {
            'TODO': 'To Do',
@@ -75,12 +74,24 @@ export async function PATCH(
            'COMPLETED': 'Completed'
         };
         const statusName = statusMap[status] || status;
+        const oldStatusName = statusMap[oldTask?.status as string] || oldTask?.status;
+
+        // Record Log
+        await prisma.taskLog.create({
+          data: {
+            taskId,
+            userId: session.user.id,
+            action: "STATUS_CHANGE",
+            details: `Moved from ${oldStatusName} to ${statusName}`
+          }
+        });
+
         allUserIds.forEach(uid => {
           notifies.push({ 
             userId: uid, 
             type: "MILESTONE", 
             message: `Task Milestone: "${task.title}" moved to ${statusName}!`, 
-            link: `/dashboard?filter=my-tasks`,
+            link: `/dashboard?filter=list`,
             read: false 
           });
         });
@@ -124,7 +135,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  req: Request,
+  req: NextRequest,
   { params }: any
 ) {
   try {

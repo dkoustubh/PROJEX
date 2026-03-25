@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getInitials } from "@/lib/utils";
 
 interface AvatarProps {
   name?: string | null;
@@ -16,15 +17,6 @@ const COLORS = [
   "#50d2f0", "#ec4899", "#8b5cf6", "#f59e0b", "#10b981"
 ];
 
-function getInitials(name: string) {
-  if (!name) return "?";
-  if (name === "ADMIN") return "ADMIN";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  }
-  return name.substring(0, 2).toUpperCase();
-}
 
 function getColor(name: string) {
   if (!name) return COLORS[0];

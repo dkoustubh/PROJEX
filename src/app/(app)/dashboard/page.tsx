@@ -17,9 +17,9 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ fi
     const role = (session.user as any).role;
     const userId = session.user.id;
 
-    // Default filter for non-admins is my-tasks if no projectId is provided
-    const isMyTasks = searchParams?.filter === 'my-tasks' || (!searchParams?.filter && !searchParams?.projectId && role !== 'ADMIN');
     const targetProjectId = searchParams?.projectId;
+    // Default filter for non-admins is my-tasks if no projectId is provided
+    const isMyTasks = searchParams?.filter === 'list' || (!targetProjectId && role !== 'ADMIN');
 
     if (role === 'ADMIN' && !isMyTasks && !targetProjectId) {
       const departments = ["IT", "Mechanical Design", "R&D", "Electrical Design", "HR Admin", "Purchase", "Sales", "Controls", "Mechanical Workshop", "Electrical Workshop", "Walter", "Installation & Commissioning", "Finance"];

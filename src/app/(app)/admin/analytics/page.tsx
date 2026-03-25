@@ -1,9 +1,13 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
-import { BarChart3, Users, CheckCircle, Clock, TrendingUp, Grid, Info, Calendar, Activity, Zap, Sparkles, Loader2, FileText, ChevronRight } from "lucide-react";
+import { BarChart3, Users, CheckCircle, Clock, TrendingUp, Grid, Info, Calendar, Activity, Zap, Sparkles, Loader2, FileText, ChevronRight, FileSpreadsheet, Download as DownloadIcon } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import * as XLSX from "xlsx";
+import { downloadAsHtml } from "@/lib/utils";
 
 export default function DepartmentAnalytics() {
   const { data: session } = useSession();
@@ -73,6 +77,32 @@ export default function DepartmentAnalytics() {
     }
   };
 
+  const downloadXLSX = () => {
+    if (!data?.members) return;
+    const exportData = data.members.map((m: any) => ({
+      "Member Name": m.name,
+      "Assigned Units": m.tasks,
+      "Completion Progress": `${m.completion}%`,
+      "Contribution Status": m.completion > 80 ? 'High' : (m.completion > 50 ? 'Moderate' : 'Developing')
+    }));
+    const ws = XLSX.utils.json_to_sheet(exportData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Force Matrix");
+    XLSX.writeFile(wb, `Force_Matrix_${data.deptName.replace(/\s/g, '_')}_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const downloadHTML = () => {
+    if (!data?.members) return;
+    const headers = ["Member Name", "Assigned Units", "Progresso", "Performance Status"];
+    const rows = data.members.map((m: any) => [
+      m.name,
+      m.tasks,
+      `${m.completion}%`,
+      m.completion > 80 ? 'EXCEPTIONAL' : (m.completion > 50 ? 'OPTIMAL' : 'DEVELOPING')
+    ]);
+    downloadAsHtml(`Efficiency_Report_${data.deptName.replace(/\s/g, '_')}`, `PROJEX Intensity Matrix — ${data.deptName} Department`, headers, rows);
+  };
+
   if (loading || !data) return (
     <div style={{ padding: 100, textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
         <Loader2 className="animate-spin" size={48} color="#3b82f6" />
@@ -82,28 +112,44 @@ export default function DepartmentAnalytics() {
 
   return (
     <div style={{ padding: 32, maxWidth: 1200, margin: "0 auto" }}>
-      <header style={{ marginBottom: 40, display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
+      <header style={{ marginBottom: 40, display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 20 }}>
         <div>
            <h1 style={{ fontSize: 28, fontWeight: 900, color: "#1e293b", margin: 0 }}>Department Intelligence</h1>
            <p style={{ color: "#64748b", marginTop: 8 }}>Real-time productivity analytics for {data.deptName}</p>
         </div>
-        <button 
-           onClick={generateAiDigest}
-           disabled={aiLoading}
-           style={{ 
-               padding: "14px 24px", background: "linear-gradient(135deg, #4f46e5, #3b82f6)", 
-               color: "white", borderRadius: 16, border: "none", fontWeight: 800, fontSize: 13,
-               display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
-               boxShadow: "0 10px 20px -5px rgba(59, 130, 246, 0.4)",
-               opacity: aiLoading ? 0.7 : 1,
-               transition: "transform 0.2s"
-           }}
-           onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"}
-           onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
-        >
-           {aiLoading ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />}
-           Generate Weekly AI Digest
-        </button>
+        <div style={{ display: "flex", gap: 12 }}>
+          <button 
+              onClick={downloadXLSX}
+              title="Export Force Matrix as XLSX"
+              style={{ padding: "12px 18px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: 12, fontSize: 11, fontWeight: 900, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
+          >
+              <FileSpreadsheet size={16} /> XLSX
+          </button>
+          <button 
+              onClick={downloadHTML}
+              title="Download Dashboard as HTML"
+              style={{ padding: "12px 18px", background: "#fff", color: "#1e293b", border: "1.5px solid #e2e8f0", borderRadius: 12, fontSize: 11, fontWeight: 900, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
+          >
+              <DownloadIcon size={16} /> HTML
+          </button>
+          <button 
+            onClick={generateAiDigest}
+            disabled={aiLoading}
+            style={{ 
+                padding: "12px 20px", background: "linear-gradient(135deg, #4f46e5, #3b82f6)", 
+                color: "white", borderRadius: 12, border: "none", fontWeight: 800, fontSize: 11,
+                display: "flex", alignItems: "center", gap: 10, cursor: "pointer",
+                boxShadow: "0 10px 20px -5px rgba(59, 130, 246, 0.4)",
+                opacity: aiLoading ? 0.7 : 1,
+                transition: "transform 0.2s"
+            }}
+            onMouseEnter={e => e.currentTarget.style.transform = "translateY(-2px)"}
+            onMouseLeave={e => e.currentTarget.style.transform = "translateY(0)"}
+          >
+            {aiLoading ? <Loader2 className="animate-spin" size={18} /> : <Sparkles size={18} />}
+            Weekly AI Digest
+          </button>
+        </div>
       </header>
 
       <AnimatePresence>
@@ -119,7 +165,7 @@ export default function DepartmentAnalytics() {
                         <div style={{ background: "#4f46e5", padding: 10, borderRadius: 12, display: "flex", color: "white" }}>
                             <Zap size={20} />
                         </div>
-                        <h2 style={{ fontSize: 18, fontWeight: 800, color: "#1e1b4b", margin: 0 }}>Departmental Executive Summary</h2>
+                        <h2 style={{ fontSize: 18, fontWeight: 800, color: "#1e1b4b", margin: 0 }}>Executive Intelligence Digest</h2>
                     </div>
                     <button onClick={() => setAiDigest(null)} style={{ background: "none", border: "none", color: "#94a3b8", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Dismiss</button>
                 </div>
@@ -137,9 +183,12 @@ export default function DepartmentAnalytics() {
                         </div>
                     ))}
                 </div>
-                <div style={{ padding: "20px 40px", background: "#f8fafc", borderTop: "1px solid #f1f5f9", display: "flex", justifyContent: "flex-end" }}>
-                    <button style={{ color: "#4f46e5", background: "none", border: "none", fontWeight: 800, fontSize: 13, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                        Export to PDF <FileText size={16} />
+                <div style={{ padding: "20px 40px", background: "#f8fafc", borderTop: "1px solid #f1f5f9", display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                    <button onClick={downloadXLSX} style={{ color: "#16a34a", background: "#f0fdf4", border: "1px solid #bbf7d0", padding: "8px 16px", borderRadius: 10, fontWeight: 800, fontSize: 11, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                        XLSX <FileSpreadsheet size={16} />
+                    </button>
+                    <button onClick={downloadHTML} style={{ color: "#1e293b", background: "white", border: "1.5px solid #e2e8f0", padding: "8px 16px", borderRadius: 10, fontWeight: 800, fontSize: 11, display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
+                        HTML <DownloadIcon size={16} />
                     </button>
                 </div>
              </motion.div>

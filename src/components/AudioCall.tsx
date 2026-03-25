@@ -97,7 +97,7 @@ export default function AudioCall({ currentUser, targetUser, isIncoming, onClose
   }, [callStatus]);
 
   useEffect(() => {
-    let timer: NodeJS.Timeout;
+    let timer: any;
     if (callStatus === 'CONNECTED') {
       timer = setInterval(() => setDuration(d => d + 1), 1000);
     }

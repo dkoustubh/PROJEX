@@ -124,20 +124,22 @@ export async function POST(req: Request) {
     }
 
     if (usersToNotify.size > 0) {
+      const notificationMsg = `${user.role === 'HOD' ? `HOD ${user.department}` : user.role === 'ADMIN' ? 'Admin' : ''} ${user.name} has assigned you a task: "${title}". ${deadline ? `Deadline: ${new Date(deadline).toLocaleDateString()}.` : ''}`;
+      
       await prisma.notification.createMany({
         data: Array.from(usersToNotify).map((id: string) => ({
           userId: id,
           type: "TASK_ASSIGNED",
-          message: `${user.name || 'Someone'} assigned you to task: ${title}`,
-          link: `/dashboard?filter=my-tasks`
+          message: notificationMsg,
+          link: `/dashboard?taskId=${task.id}`
         }))
       });
 
       const { sendRealtimeNotification } = await import("@/lib/notifications");
       await sendRealtimeNotification(Array.from(usersToNotify), {
         type: "TASK_ASSIGNED",
-        message: `${user.name || 'Someone'} assigned you to task: ${title}`,
-        link: `/dashboard?filter=my-tasks`
+        message: notificationMsg,
+        link: `/dashboard?taskId=${task.id}`
       });
     }
 
@@ -156,7 +158,7 @@ export async function POST(req: Request) {
               userId: u.id,
               type: "ANNOUNCEMENT",
               message: `${session.user.name} mentioned you in task: ${title}`,
-              link: `/dashboard?filter=my-tasks`
+              link: `/dashboard?taskId=${task.id}`
             }))
           });
         }

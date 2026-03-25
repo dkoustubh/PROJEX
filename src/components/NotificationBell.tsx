@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, CheckCircle2, Trash2, X, Cake } from "lucide-react";
+import { Bell, CheckCircle2, Trash2, X, Cake, ArrowRight } from "lucide-react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useSession } from "next-auth/react";
@@ -34,6 +34,15 @@ function timeAgo(date: string) {
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours}h ago`;
   return format(new Date(date), "MMM d");
+}
+
+function Tip({ text, children }: { text: string; children: React.ReactNode }) {
+  return (
+    <span className="tooltip-wrap">
+      {children}
+      <span className="tooltip-text">{text}</span>
+    </span>
+  );
 }
 
 export default function NotificationBell() {
@@ -97,48 +106,41 @@ export default function NotificationBell() {
     socket.on("connect_error", (err) => console.error(`[SOCKET] Connection Error:`, err));
 
     const handleNewNotification = (notification: Notification) => {
+      // Side effects outside the state updater to prevents duplicate triggers
+      setToast(notification);
+      const audio = new Audio("/notification.wav");
+      audio.play().catch(e => console.log("Sound play prevented", e));
+        
+      // Native Mobile/Desktop Push Notification
+      if ("Notification" in window && Notification.permission === "granted") {
+        navigator.serviceWorker.ready.then(registration => {
+          registration.showNotification("PROJEX Update", {
+            body: notification.message.replace("[BIRTHDAY]", ""),
+            icon: "/projexxx-vertical.jpeg",
+            badge: "/projexxx-vertical.jpeg",
+            data: notification.link || "/"
+          });
+        }).catch(() => {
+           new Notification("PROJEX Update", {
+             body: notification.message.replace("[BIRTHDAY]", ""),
+             icon: "/projexxx-vertical.jpeg"
+           });
+        });
+      }
+
+      // Auto hide toast after 10s
+      setTimeout(() => {
+        setToast(null);
+      }, 10000);
+
+      // Check for birthday
+      if (notification.message.includes("[BIRTHDAY]")) {
+          const nameMatch = notification.message.match(/is (.*?)'s Birthday/);
+          if (nameMatch) setCelebrateName(nameMatch[1]);
+      }
+
       setNotifications(prev => {
         if (prev.find(n => n.id === notification.id)) return prev;
-        
-        // Notify toast
-        setToast(notification);
-        const audio = new Audio("/notification.wav");
-        audio.play().catch(e => console.log("Sound play prevented", e));
-        
-        // Native Mobile/Desktop Push Notification
-        if ("Notification" in window && Notification.permission === "granted") {
-          navigator.serviceWorker.ready.then(registration => {
-            registration.showNotification("PROJEX Update", {
-              body: notification.message.replace("[BIRTHDAY]", ""),
-              icon: "/projexxx-vertical.jpeg",
-              badge: "/projexxx-vertical.jpeg",
-              data: notification.link || "/"
-            });
-          }).catch(() => {
-             new Notification("PROJEX Update", {
-               body: notification.message.replace("[BIRTHDAY]", ""),
-               icon: "/projexxx-vertical.jpeg"
-             });
-          });
-        }
-
-        hotToast.success(notification.message.replace("[BIRTHDAY]", ""), {
-           icon: notification.type === 'MESSAGE' ? '💬' : '🔔',
-           duration: 6000,
-           position: 'top-left'
-        });
-
-        // Auto hide toast after 10s
-        setTimeout(() => {
-          setToast(null);
-        }, 10000);
-
-        // Check for birthday
-        if (notification.message.includes("[BIRTHDAY]")) {
-            const nameMatch = notification.message.match(/is (.*?)'s Birthday/);
-            if (nameMatch) setCelebrateName(nameMatch[1]);
-        }
-        
         return [notification, ...prev];
       });
     };
@@ -279,6 +281,25 @@ export default function NotificationBell() {
               </p>
             </div>
 
+            {toast.link && (
+               <div className="toast-actions" onClick={e => e.stopPropagation()}>
+                 <Tip text="Visit Task ?">
+                    <button 
+                      onClick={() => { router.push(toast.link!); markRead(toast.id); setToast(null); }}
+                      className="visit-btn-glow"
+                      style={{ 
+                        background: '#3b82f6', border: 'none', color: 'white', 
+                        borderRadius: "14px", width: 36, height: 36, 
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                        cursor: 'pointer', transition: 'all 0.3s'
+                      }}
+                    >
+                        <ArrowRight size={18} />
+                    </button>
+                 </Tip>
+               </div>
+            )}
+
             <button 
                 onClick={(e) => { e.stopPropagation(); setToast(null); }} 
                 style={{ 
@@ -367,7 +388,23 @@ export default function NotificationBell() {
                         {timeAgo(n.createdAt)}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                        {n.link && (
+                          <Tip text="Visit Task ?">
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); router.push(n.link!); markRead(n.id); setIsOpen(false); }}
+                              className="visit-btn-glow"
+                              style={{ 
+                                background: '#3b82f6', border: 'none', color: 'white', 
+                                borderRadius: 10, width: 32, height: 32, 
+                                display: 'flex', alignItems: 'center', justifyContent: 'center', 
+                                cursor: 'pointer', transition: 'all 0.3s'
+                              }}
+                            >
+                                <ArrowRight size={14} />
+                            </button>
+                          </Tip>
+                        )}
                         <button onClick={(e) => { e.stopPropagation(); deleteNotification(n.id, e); }} style={{ background: '#fef2f2', border: 'none', color: '#ef4444', borderRadius: 4, padding: 4, cursor: 'pointer' }}>
                             <Trash2 size={12} />
                         </button>
@@ -376,6 +413,21 @@ export default function NotificationBell() {
                 ))
               )}
             </div>
+            
+            <style jsx>{`
+              .visit-btn-glow:hover {
+                box-shadow: 0 0 15px rgba(59, 130, 246, 0.8);
+                transform: translateX(4px) scale(1.1);
+              }
+              .tooltip-wrap { position: relative; }
+              .tooltip-text {
+                visibility: hidden; width: 80px; background-color: #1e293b; color: #fff;
+                text-align: center; border-radius: 6px; padding: 5px 0; position: absolute;
+                z-index: 100; bottom: 125%; left: 50%; margin-left: -40px; opacity: 0;
+                transition: opacity 0.3s; font-size: 10px; font-weight: 700;
+              }
+              .tooltip-wrap:hover .tooltip-text { visibility: visible; opacity: 1; }
+            `}</style>
           </motion.div>
         )}
       </AnimatePresence>

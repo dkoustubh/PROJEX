@@ -1,7 +1,9 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useSession, signOut } from 'next-auth/react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense, useMemo } from 'react';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { UserProfileHeader } from '@/components/UserProfile';
@@ -26,10 +28,10 @@ import {
   List, Columns, Settings, SlidersHorizontal, EyeOff, Folder,
   ClipboardList, Shield, Users, HelpCircle, ChevronLeft, ChevronRight, UserCog,
   BarChart3, Stethoscope, Info, Smartphone, CheckCircle,
-  Keyboard, Command, ArrowBigUp as Shift, Zap, History, ClipboardPaste, MessageSquareText, Menu, UserCheck
+  Keyboard, Command, ArrowBigUp as Shift, Zap, History, ClipboardPaste, MessageSquareText, Menu, UserCheck,
+  Pin, PinOff, Plus, Target, Briefcase, Calendar as CalendarIcon, Clock, ArrowRight, UserSearch
 } from 'lucide-react';
 import { Toaster } from "react-hot-toast";
-import ShortcutLegend from "@/components/ShortcutLegend";
 import { getSocket } from "@/lib/socket";
 import Link from 'next/link';
 import Image from 'next/image';
@@ -45,7 +47,7 @@ function Tip({ text, children }: { text: string; children: React.ReactNode }) {
   );
 }
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayoutContent({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const [showMembers, setShowMembers] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
@@ -92,12 +94,36 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const [activeMeeting, setActiveMeeting] = useState<any>(null);
   const [activeBroadcast, setActiveBroadcast] = useState<{message: string, type: string, sender: string} | null>(null);
 
+  const fetchProjects = async () => {
+    try {
+        const res = await fetch('/api/projects');
+        if (res.ok) {
+            const data = await res.json();
+            setProjects(data);
+        }
+    } catch (err) {
+        console.error(err);
+    }
+  };
+
   useEffect(() => {
-    fetch('/api/projects')
-      .then(res => res.ok ? res.json() : [])
-      .then(data => setProjects(data))
-      .catch(err => console.error(err));
+    fetchProjects();
   }, []);
+
+  const ongoingProjects = useMemo(() => {
+    return projects.filter(p => {
+       const pinned = typeof p.pinnedDepts === "string" ? JSON.parse(p.pinnedDepts || "[]") : (p.pinnedDepts || []);
+       return p.department === dept || pinned.includes(dept);
+    });
+  }, [projects, dept]);
+
+  const onboardedProjects = useMemo(() => {
+    return projects.filter(p => {
+       const onboardDepts = typeof p.onboardedDepts === "string" ? JSON.parse(p.onboardedDepts || "[]") : (p.onboardedDepts || []);
+       const pinnedDepts = typeof p.pinnedDepts === "string" ? JSON.parse(p.pinnedDepts || "[]") : (p.pinnedDepts || []);
+       return (isHOD || isAdmin) && onboardDepts.includes(dept) && !pinnedDepts.includes(dept) && p.department !== dept;
+    });
+  }, [projects, dept, isHOD, isAdmin]);
 
   // ═══════════════════════════════════════════════════
   // GLOBAL: Listen for task assignments to this user
@@ -119,11 +145,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     };
 
     socket.on("task:assigned", handleTaskAssigned);
+
+    // Refresh projects event listener
+    const handleRefreshProjects = () => {
+      console.log("[LAYOUT] Refreshing projects list");
+      fetchProjects();
+    };
+    window.addEventListener('projex-refresh-projects', handleRefreshProjects);
+
     return () => {
       clearInterval(heartbeatTimer);
       socket.off("task:assigned", handleTaskAssigned);
+      window.removeEventListener('projex-refresh-projects', handleRefreshProjects);
     };
-  }, [session?.user?.id, router]);
+}, [session?.user?.id, router]);
 
   // Global Call Listener
   useEffect(() => {
@@ -186,11 +221,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     };
   }, [session?.user?.id, activeCall]);
 
-  const handleStartMeeting = (e: any) => {
-    const { roomId, roomName } = e.detail;
-    setActiveMeeting({ roomId, roomName });
-  };
-
   // Fix: Prevent rendering false or unhydrated UI content that causes flicker
   if (status === "loading") {
     return (
@@ -211,6 +241,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <PermissionProvider>
       <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--background)', color: 'var(--foreground)' }}>
+
         <style dangerouslySetInnerHTML={{ __html: `
           :root {
             --primary: #3b82f6;
@@ -238,7 +269,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           /* Add other global styles here if needed */
         `}} />
         <ProductTour forceStart={showTour} onClose={() => setShowTour(false)} />
-        <ShortcutLegend />
 
         {/* Persistent Broadcast Banner */}
         <AnimatePresence>
@@ -510,6 +540,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                       <Layout /> <span className="nav-label">Projects</span>
                     </Link>
                   </Tip>
+                  <Tip text="View and manage employee lists, department status and details">
+                    <Link href="/admin/employees" className={`nav-item ${pathname.startsWith('/admin/employees') ? 'active' : ''}`}>
+                      <Users /> <span className="nav-label">Employees</span>
+                    </Link>
+                  </Tip>
                   <Tip text="Upload desktop navigation logos and mobile shortcut files universally">
                     <Link href="/admin/customize" className={`nav-item ${pathname === '/admin/customize' ? 'active' : ''}`}>
                       <Settings /> <span className="nav-label">Customize Branding</span>
@@ -543,9 +578,41 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </>
             )}
 
+            {onboardedProjects.length > 0 && (
+              <>
+                 <div className="nav-section-title"><span className="nav-label">Onboarded Projects</span></div>
+                 {onboardedProjects.map((project: any) => (
+                    <div key={project.id} className="nav-item-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 }}>
+                        <Link href={`/dashboard?projectId=${project.id}`} className={`nav-item ${pathname === '/dashboard' && searchParams?.get('projectId') === project.id ? 'active' : ''}`} style={{ flex: 1 }}>
+                            <div className="project-icon" style={{ background: 'transparent' }}>
+                            <div style={{ width: 8, height: 8, borderRadius: '50%', border: '2px solid #94a3b8' }} />
+                            </div>
+                            <span className="nav-label">{project.name}</span>
+                        </Link>
+                        {isHOD && (
+                            <button 
+                                onClick={async (e) => {
+                                    e.preventDefault();
+                                    const res = await fetch("/api/admin/projects", {
+                                        method: "POST",
+                                        body: JSON.stringify({ projectId: project.id, department: dept, action: "PIN" })
+                                    });
+                                    if (res.ok) fetchProjects();
+                                }}
+                                style={{ background: 'none', border: 'none', color: 'var(--muted)', cursor: 'pointer', padding: 4, display: 'flex' }}
+                                title="Pin to Ongoing Projects for All"
+                            >
+                                <Pin size={14} />
+                            </button>
+                        )}
+                    </div>
+                 ))}
+              </>
+            )}
+
             {can('sidebar', 'myTasks') && (
-              <Tip text="View all tasks currently assigned to you across projects">
-                <Link href="/admin/my-tasks" className={`nav-item ${pathname === '/admin/my-tasks' ? 'active' : ''}`} id="tour-my-tasks">
+              <Tip text="View all tasks currently assigned to you across projects in Kanban layout">
+                <Link href="/dashboard?filter=list" className={`nav-item ${pathname === '/dashboard' ? 'active' : ''}`} id="tour-my-tasks">
                   <CheckSquare /> <span className="nav-label">My Task</span>
                 </Link>
               </Tip>
@@ -607,14 +674,32 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
           <div className="nav-section-title"><span className="nav-label">Ongoing projects</span></div>
           <ul className="nav-menu">
-            {projects.length > 0 ? projects.map((project: any) => (
+            {ongoingProjects.length > 0 ? ongoingProjects.map((project: any) => (
               <Tip key={project.id} text={`${project.name} Workspace`}>
-                <Link href={`/dashboard?projectId=${project.id}`} className={`nav-item ${pathname === '/dashboard' && searchParams?.get('projectId') === project.id ? 'active' : ''}`}>
-                  <div className="project-icon" style={{ background: 'transparent' }}>
-                    <div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#4f46e5', boxShadow: `0 0 8px rgba(79, 70, 229, 0.4)` }} />
-                  </div>
-                  <span className="nav-label">{project.name}</span>
-                </Link>
+                <div className="nav-item-wrap" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingRight: 10 }}>
+                  <Link href={`/dashboard?projectId=${project.id}`} className={`nav-item ${pathname === '/dashboard' && searchParams?.get('projectId') === project.id ? 'active' : ''}`} style={{ flex: 1 }}>
+                    <div className="project-icon" style={{ background: 'transparent' }}>
+                      <div style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#4f46e5', boxShadow: `0 0 8px rgba(79, 70, 229, 0.4)` }} />
+                    </div>
+                    <span className="nav-label">{project.name}</span>
+                  </Link>
+                  {isHOD && JSON.parse(project.pinnedDepts || "[]").includes(dept) && (
+                     <button 
+                        onClick={async (e) => {
+                          e.preventDefault();
+                          const res = await fetch("/api/admin/projects", {
+                            method: "POST",
+                            body: JSON.stringify({ projectId: project.id, department: dept, action: "PIN" })
+                          });
+                          if (res.ok) fetchProjects();
+                        }}
+                        style={{ background: 'none', border: 'none', color: '#4f46e5', cursor: 'pointer', padding: 4, display: 'flex' }}
+                        title="Unpin Project"
+                      >
+                        <PinOff size={14} />
+                      </button>
+                  )}
+                </div>
               </Tip>
             )) : TRACKER_PROJECTS.map((project: any) => (
               <Tip key={project.id} text={`${project.name} Workspace`}>
@@ -689,6 +774,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           />
       )}
 
+      <Toaster position="top-right" />
+
       {/* Tooltip Styles */}
       <style jsx global>{`
         .tooltip-wrap {
@@ -747,8 +834,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           border: 5px solid transparent;
           border-bottom-color: var(--foreground);
         }
+        
+        .nav-item-wrap:hover {
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+        }
       `}</style>
       </div>
     </PermissionProvider>
+  );
+}
+
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <Suspense fallback={<div style={{ height: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0F172A', color: 'rgba(255,255,255,0.5)', fontWeight: 600 }}>BOOTING...</div>}>
+      <AppLayoutContent>{children}</AppLayoutContent>
+    </Suspense>
   );
 }

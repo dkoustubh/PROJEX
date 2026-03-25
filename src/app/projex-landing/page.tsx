@@ -54,7 +54,7 @@ function TypingText({ text, delayCode = 0 }: { text: string; delayCode?: number 
     visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: delayCode } }
   };
   const child = {
-    visible: { opacity: 1, y: 0, transition: { type: "spring", damping: 12, stiffness: 100 } },
+    visible: { opacity: 1, y: 0, transition: { type: "spring" as const, damping: 12, stiffness: 100 } },
     hidden: { opacity: 1, y: 20 },
   };
   return (

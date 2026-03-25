@@ -8,6 +8,7 @@ import {
 import * as XLSX from "xlsx";
 import Avatar from "@/components/Avatar";
 import { getSocket } from "@/lib/socket";
+import { downloadAsHtml } from "@/lib/utils";
 
 type UserRecord = {
   id: string;
@@ -45,7 +46,7 @@ function getInitials(name: string | null, email: string | null) {
   if (!name) return email?.[0]?.toUpperCase() || "?";
   const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return name.substring(0, 2).toUpperCase();
+  return name.substring(0, 1).toUpperCase();
 }
 
 function getColor(name: string | null) {
@@ -382,7 +383,21 @@ export default function UsersPage() {
     const worksheet = XLSX.utils.json_to_sheet(dataToExport);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
-    XLSX.writeFile(workbook, "PROJEX_Users_Report.xlsx");
+    XLSX.writeFile(workbook, `PROJEX_Users_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
+  };
+
+  const downloadHTML = () => {
+    const headers = ["Name", "Email", "Emp ID", "Role", "Dept", "Status", "Joined"];
+    const rows = filtered.map(u => [
+      u.name || "—",
+      u.email || "—",
+      u.employeeId || "—",
+      u.role,
+      u.department || "—",
+      u.approvalStatus,
+      new Date(u.createdAt).toLocaleDateString()
+    ]);
+    downloadAsHtml(`PROJEX_Users_${new Date().toISOString().split('T')[0]}`, "PROJEX User Management Report", headers, rows);
   };
 
   async function deleteUser(userId: string) {
@@ -470,16 +485,28 @@ export default function UsersPage() {
           ))}
         </div>
         
-        <button 
-          onClick={downloadXLSX}
-          style={{ 
-            display: "flex", alignItems: "center", gap: 8, padding: "10px 20px", 
-            background: "#16a34a", color: "white", border: "none", borderRadius: 12, 
-            fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(22, 163, 74, 0.2)"
-          }}
-        >
-          <Download size={16} /> Export to XLSX
-        </button>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button 
+            onClick={downloadXLSX}
+            style={{ 
+              display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", 
+              background: "#16a34a", color: "white", border: "none", borderRadius: 12, 
+              fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(22, 163, 74, 0.2)"
+            }}
+          >
+            <Download size={16} /> XLSX
+          </button>
+          <button 
+            onClick={downloadHTML}
+            style={{ 
+              display: "flex", alignItems: "center", gap: 8, padding: "10px 18px", 
+              background: "white", color: "#1e293b", border: "1.5px solid #e2e8f0", borderRadius: 12, 
+              fontSize: 13, fontWeight: 700, cursor: "pointer"
+            }}
+          >
+            <Download size={16} /> HTML
+          </button>
+        </div>
       </div>
 
       {/* Table */}

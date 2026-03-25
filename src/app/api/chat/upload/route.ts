@@ -10,8 +10,8 @@ export async function POST(req: Request) {
   if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
 
   try {
-    const formData = await req.formData();
-    const files = formData.getAll("files") as File[];
+    const formData = await req.formData() as any;
+    const files = (formData.getAll("files") || []) as File[];
 
     if (files.length === 0) {
       return new NextResponse("No files uploaded", { status: 400 });

@@ -10,7 +10,7 @@ export async function GET(req: Request) {
     if (!session?.user?.id) return new NextResponse("Unauthorized", { status: 401 });
 
     const userRole = session.user.role;
-    const userDept = session.user.department?.replace(" - ", " – ") || "";
+    const userDept = session.user.department || "";
 
     const allProjects = await prisma.project.findMany({
       include: {
@@ -20,9 +20,13 @@ export async function GET(req: Request) {
       orderBy: { createdAt: 'desc' }
     });
 
-    const projects = allProjects.filter(p => {
+    const projects = allProjects.filter((p: any) => {
       if (userRole === "ADMIN") return true;
-      return p.department === userDept;
+      
+      const onboarded = typeof p.onboardedDepts === "string" ? JSON.parse(p.onboardedDepts || "[]") : (p.onboardedDepts || []);
+      const pinned = typeof p.pinnedDepts === "string" ? JSON.parse(p.pinnedDepts || "[]") : (p.pinnedDepts || []);
+
+      return p.department === userDept || onboarded.includes(userDept) || pinned.includes(userDept);
     });
 
     return NextResponse.json(projects);

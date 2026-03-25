@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useEffect, useState, useMemo, useRef } from "react";
 import { 
   BarChart3, LayoutGrid, List, Search, Plus, 
@@ -68,7 +70,10 @@ export default function ProjectsPage() {
         method: "POST",
         body: JSON.stringify({ projectId, department: userDept })
       });
-      if (res.ok) fetchProjects();
+      if (res.ok) {
+        fetchProjects();
+        window.dispatchEvent(new CustomEvent('projex-refresh-projects'));
+      }
     } catch (e) {}
   };
 

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { X, Loader2 } from "lucide-react";
+import { getInitials } from "@/lib/utils";
 
 type User = { id: string; name: string | null; image: string | null; email: string | null; department?: string | null };
 
@@ -56,7 +57,7 @@ export default function UserPicker({
            results.length === 0 ? <div style={{ padding: 12, textAlign: "center", color: "var(--muted)", fontSize: 12 }}>No members found</div> :
            results.map(u => (
             <button key={u.id} onClick={() => { onSelect(u); setQuery(""); setOpen(false); }} disabled={selectedUsers.some(s => s.id === u.id)} style={{ width: "100%", padding: "10px 14px", textAlign: "left", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid var(--border)", color: "var(--foreground)" }}>
-               <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>{u.name?.[0].toUpperCase() || "?"}</div>
+               <div style={{ width: 28, height: 28, borderRadius: "50%", background: "var(--primary)", color: "white", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 10, fontWeight: 700 }}>{getInitials(u.name)}</div>
                <div><div style={{ fontSize: 13, fontWeight: 600 }}>{u.name}</div><div style={{ fontSize: 11, color: "var(--muted)" }}>{u.department}</div></div>
             </button>
           ))}

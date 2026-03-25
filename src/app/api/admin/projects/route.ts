@@ -88,6 +88,7 @@ export async function GET(req: Request) {
         return {
             ...p,
             onboardedDepts,
+            pinnedDepts: JSON.parse((p as any).pinnedDepts || "[]"),
             totalHours,
             departmentStats: deptsArray
         };
@@ -111,22 +112,36 @@ export async function POST(req: Request) {
         const data = await req.json();
         const { projectId, department, name, description } = data;
         
-        // CASE 1: ONBOARDING
+        // CASE 1: ONBOARDING / PINNING
         if (projectId && department) {
             const project = await prisma.project.findUnique({ where: { id: projectId } });
             if (!project) return new NextResponse("Not Found", { status: 404 });
 
             let onboardedItems = JSON.parse((project as any).onboardedDepts || "[]");
-            if (!onboardedItems.includes(department)) {
-                onboardedItems.push(department);
+            let pinnedItems = JSON.parse((project as any).pinnedDepts || "[]");
+
+            if (data.action === "PIN") {
+                if (pinnedItems.includes(department)) {
+                    pinnedItems = pinnedItems.filter((d: string) => d !== department);
+                } else {
+                    pinnedItems.push(department);
+                }
+            } else {
+                // Default: ONBOARD
+                if (!onboardedItems.includes(department)) {
+                    onboardedItems.push(department);
+                }
             }
 
-            await (prisma as any).project.update({
+            const updated = await prisma.project.update({
                 where: { id: projectId },
-                data: { onboardedDepts: JSON.stringify(onboardedItems) }
+                data: { 
+                    onboardedDepts: JSON.stringify(onboardedItems),
+                    pinnedDepts: JSON.stringify(pinnedItems)
+                } as any
             });
 
-            return NextResponse.json({ success: true, onboardedDepts: onboardedItems });
+            return NextResponse.json({ success: true, onboardedDepts: onboardedItems, pinnedDepts: pinnedItems });
         }
 
         // CASE 2: CREATION
@@ -137,7 +152,9 @@ export async function POST(req: Request) {
                     name,
                     description,
                     ownerId: session.user.id,
+                    department: dept,
                     onboardedDepts: JSON.stringify([dept]),
+                    pinnedDepts: "[]",
                     status: "ACTIVE"
                 } as any
             });

@@ -1,14 +1,47 @@
 "use client";
 
+export const dynamic = 'force-dynamic';
+
 import { useState, useEffect } from "react";
-import { CheckCircle, XCircle, Clock, Search, Shield, Building2, Calendar, FileText, UserCircle } from "lucide-react";
+import { CheckCircle, XCircle, Clock, Search, Shield, Building2, Calendar, FileText, UserCircle, FileSpreadsheet, Download as DownloadIcon } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { format } from "date-fns";
+import * as XLSX from "xlsx";
+import { downloadAsHtml } from "@/lib/utils";
 
 export default function PendingApprovalsPage() {
+  const [mounted, setMounted] = useState(false);
   const [users, setUsers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+
+  const downloadXLSX = () => {
+    const data = filteredUsers.map(u => ({
+      Name: u.name || "—",
+      "Employee ID": u.employeeId || "—",
+      Department: u.department || "—",
+      Email: u.email || "—",
+      Requested: format(new Date(u.createdAt), "dd MMM yyyy, HH:mm")
+    }));
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Pending Approvals");
+    XLSX.writeFile(wb, `Pending_Approvals_${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+  };
+
+  const downloadHTML = () => {
+    const headers = ["Name", "Emp ID", "Department", "Email", "Requested"];
+    const rows = filteredUsers.map(u => [
+      u.name || "—",
+      u.employeeId || "—",
+      u.department || "—",
+      u.email || "—",
+      format(new Date(u.createdAt), "dd MMM yyyy, HH:mm")
+    ]);
+    downloadAsHtml(`Pending_Approvals_${format(new Date(), "yyyy-MM-dd")}`, "PROJEX Pending Approvals Report", headers, rows);
+  };
+
+  useEffect(() => { setMounted(true); }, []);
 
   const fetchPendingUsers = async () => {
     try {
@@ -55,6 +88,8 @@ export default function PendingApprovalsPage() {
     u.department?.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  if (!mounted) return null;
+
   return (
     <div style={{ padding: "32px 40px", maxWidth: 1200, margin: "0 auto", width: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 32 }}>
@@ -65,14 +100,32 @@ export default function PendingApprovalsPage() {
           <p style={{ fontSize: 14, color: "#475569", margin: 0 }}>Review and manage requested accounts safely from your organizational portal.</p>
         </div>
         
-        <div style={{ position: "relative", width: 300 }}>
-          <Search size={16} color="#64748B" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
-          <input 
-            placeholder="Search by ID, Name or Department..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{ width: "100%", padding: "10px 14px 10px 40px", borderRadius: 8, border: "1px solid #CBD5E1", fontSize: 14, outline: "none", fontFamily: "inherit" }}
-          />
+        <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+          <div style={{ position: "relative", width: 300 }}>
+            <Search size={16} color="#64748B" style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)" }} />
+            <input 
+              placeholder="Search by ID, Name or Department..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{ width: "100%", padding: "10px 14px 10px 40px", borderRadius: 10, border: "1px solid #CBD5E1", fontSize: 13, fontWeight: 600, outline: "none", fontFamily: "inherit" }}
+            />
+          </div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button 
+              onClick={downloadXLSX}
+              title="Export as XLSX"
+              style={{ padding: "10px 16px", background: "#f0fdf4", color: "#16a34a", border: "1px solid #bbf7d0", borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <FileSpreadsheet size={16} /> XLSX
+            </button>
+            <button 
+              onClick={downloadHTML}
+              title="Download as HTML"
+              style={{ padding: "10px 16px", background: "#fff", color: "#1e293b", border: "1.5px solid #e2e8f0", borderRadius: 10, fontSize: 12, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <DownloadIcon size={16} /> HTML
+            </button>
+          </div>
         </div>
       </div>
 

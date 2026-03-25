@@ -9,7 +9,7 @@ export async function POST(req: Request) {
   if (!session || session.user.role !== "ADMIN") return new NextResponse("Unauthorized", { status: 401 });
 
   try {
-    const formData = await req.formData();
+    const formData = await req.formData() as any;
     const file = formData.get("file") as File;
     const password = formData.get("password") as string;
 
